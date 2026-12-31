@@ -78,6 +78,10 @@ class Salon {
     return this.envoyerDoc();
   }
 
+  // Chat et réactions : pas gardés par les relais, chaque joueur a sa copie
+  parler(mot) { return this.envoyer("/m", { type: "mots", mots: [mot], direct: true }, { qos: 1 }); }
+  rappelerMots(mots) { return this.envoyer("/m", { type: "mots", mots }, { qos: 1 }); }
+
   async recevoir(octets) {
     let m;
     try {
@@ -91,12 +95,14 @@ class Salon {
       this.presents.set(m.id, { id: m.id, nom: String(m.nom).slice(0, 20), hote: !!m.hote, arrive: +m.arrive || 0, vu: Date.now() });
       this.rappels.presents();
       if (m.id === this.moi.id) return;
-      if (m.bonjour) this.presence();
+      if (m.bonjour) { this.presence(); this.rappels.bonjour(); }
       // Quelqu'un a manqué un coup : on lui renvoie l'état, avec un délai aléatoire pour ne pas répondre tous ensemble
       if (this.doc && (m.v || 0) < this.doc.v) {
         clearTimeout(this.rattrapage);
         this.rattrapage = setTimeout(() => this.envoyerDoc(), 200 + Math.random() * 800);
       }
+    } else if (m.type === "mots" && Array.isArray(m.mots)) {
+      this.rappels.mots(m.mots, !!m.direct);
     } else if (m.type === "adieu" && m.id !== this.moi.id) {
       this.presents.delete(m.id);
       this.rappels.presents();

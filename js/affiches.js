@@ -1,11 +1,10 @@
 // Les affiches des artistes, clouées en grille, et les gemmes qui glissent de l'une à l'autre.
 const badge = (t, classe = "") => `<img class="badge ${classe}" src="${TALENTS[t].image}" alt="${TALENTS[t].nom}">`;
 const couleur = (i) => `--j:var(--joueur-${i});--jt:var(--texte-${i})`;
-const initiale = (j) => esc(Array.from(j.nom)[0].toUpperCase());
 const etoiles = (n) => `<span class="etoiles" role="img" aria-label="${n} étoile${n > 1 ? "s" : ""}">${"★".repeat(n)}</span>`;
-const TAILLES = ["M30 4H70L96 30V70L70 96H30L4 70V30Z", "M50 2L96 50L50 98L4 50Z", "M27 6H73L97 50L73 94H27L3 50Z", "M8 8H92V62L50 97L8 62Z", "M50 3L97 36L80 94H20L3 36Z"];
-// Chaque joueur a sa couleur et sa taille de pierre
-const gemme = (e, i) => `<span class="gem" style="${couleur(i)}"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="g0" d="${TAILLES[i]}"/><path class="g1" d="${TAILLES[i]}" transform="translate(21 21) scale(.58)"/></svg><b>${initiale(e.joueurs[i])}</b></span>`;
+// Chaque joueur a sa pierre : topaze, rubis, saphir, émeraude, diamant (images produites par pierres/pierres.py)
+const PIERRES = ["topaze", "rubis", "saphir", "émeraude", "diamant"];
+const pierre = (i) => `<span class="gem"><img src="images/gemmes/${i}.png" alt="" title="${PIERRES[i]}"></span>`;
 
 /* Titres justifiés, comme en typographie d'affiche : la police s'élargit ou se resserre pour remplir la ligne. */
 const Titres = (() => {
@@ -116,7 +115,7 @@ const Mur = (() => {
       if (!d) {
         d = document.createElement("div");
         d.className = "pose";
-        d.innerHTML = gemme(e, Math.floor(g / 3));
+        d.innerHTML = pierre(Math.floor(g / 3));
         hote.lastChild.append(d);
         gemmes.set(g, d);
       }

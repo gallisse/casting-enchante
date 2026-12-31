@@ -8,8 +8,13 @@ Jeu distinct des deux premières versions en ligne : autre dossier, autre adress
 - `js/regles.js` : moteur de règles ; `REGLAGES` fixe la clairière, les points d'Équilibre, la disponibilité des talents et le Prix du public.
 - `js/affiches.js` (artistes et gemmes), `js/scene.js` (gradins, rideaux, forêt peinte, public), `js/jeu.js` (écrans), `style.css` (couleurs des séances en tête).
 - `js/programme.js` : les affiches de l'écran de fin, cinq styles d'imprimeur (`STYLES`) attribués selon la place du joueur. Elles utilisent `images/affiches/`, produites par le même script que `images/artistes/`.
+- `js/causette.js` : réactions rapides (liste `REACTIONS`) et chat écrit, dès le salon d'attente. Les mots passent par la même liaison chiffrée que les coups ; chaque joueur garde les 80 derniers le temps de l'onglet, et les renvoie à qui arrive. Aucune modération : seul le code de la partie protège l'accès.
+- `images/gemmes/` : la pierre de chaque joueur (topaze, rubis, saphir, émeraude, diamant), calculée par `python3 casting-enchante-v8-outils/pierres/pierres.py <dossier du jeu>` (numpy et Pillow).
 - `js/reseau.js`, liste `RELAIS` : serveurs qui transmettent les coups.
 - `images/artistes/` : 60 dessins vectoriels originaux, un par artiste, numérotés comme dans `js/donnees.js`, en nuances de la couleur du peuple (`troupe/couleurs.js`, à accorder avec `.fee`, `.troll` et `.lutin` dans `style.css`). Ils sont produits par `node casting-enchante-v8-outils/troupe/faire.js <dossier du jeu>`.
+
+## Publier
+Envoyer le dossier sur la branche `main` du dépôt `gallisse/casting-enchante` (GitHub Pages). À chaque publication, changer le numéro `?v=` des fichiers dans `index.html`, sinon un navigateur peut mélanger anciens et nouveaux fichiers pendant dix minutes.
 
 ## Vérifier
 `node casting-enchante-v8-outils/test-regles.js casting-enchante-v8` depuis le dossier parent.

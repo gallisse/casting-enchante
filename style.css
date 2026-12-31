@@ -10,7 +10,7 @@
 :root {
   --encre: #1b1440; --papier: #fffef8; --gris: #5d5878; --filet: #cbc6dc;
   --etoile: #ffc928;
-  --joueur-0: #f28a00; --joueur-1: #d3174b; --joueur-2: #2450d6; --joueur-3: #0b7f86; --joueur-4: #1b1440;
+  --joueur-0: #f28a00; --joueur-1: #d3174b; --joueur-2: #2450d6; --joueur-3: #0b7f86; --joueur-4: #687690;
   --texte-0: #1b1440; --texte-1: #fff; --texte-2: #fff; --texte-3: #fff; --texte-4: #fff;
   --fee: #1496dc; --troll: #e0402f; --lutin: #23914b;
 }
@@ -51,12 +51,8 @@ button { cursor: pointer; }
 .boutons { display: flex; flex-wrap: wrap; gap: .5rem; }
 .badge { width: 1.45em; height: 1.45em; vertical-align: -.4em; }
 .erreur { background: #ffd9de; color: #8a0f2f; font-weight: 700; padding: .5em .8em; border-radius: 4px; }
-.gem { display: inline-grid; place-items: center; width: 1.7em; height: 1.7em; vertical-align: middle; flex: none; }
-.gem > * { grid-area: 1/1; }
-.gem svg { width: 100%; height: 100%; overflow: visible; }
-.g0 { fill: var(--j); stroke: #fff; stroke-width: 7; paint-order: stroke; }
-.g1 { fill: #fff; opacity: .2; }
-.gem b { color: var(--jt); font-weight: 900; font-size: .82em; line-height: 1; }
+.gem { display: inline-grid; width: 2em; height: 2em; vertical-align: middle; flex: none; }
+.gem img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 1px 1px rgb(19 12 56 / .55)); }
 .etoiles { color: var(--etoile); -webkit-text-stroke: .18em var(--encre); paint-order: stroke fill; letter-spacing: .04em; line-height: 1; }
 
 /* ---- Accueil ---- */
@@ -158,7 +154,7 @@ input::placeholder { color: #77718f; font-weight: 500; }
 .mur .voisine::after { border-style: dashed; border-width: 3px; outline: 0; }
 .pose { position: absolute; width: calc(100% / var(--cols)); height: calc(100% / var(--ligs)); transition: left .6s cubic-bezier(.3, .9, .3, 1), top .6s cubic-bezier(.3, .9, .3, 1); pointer-events: none; z-index: 3; }
 .gemmes { pointer-events: none; }
-.pose .gem { position: absolute; left: calc(50% + var(--cell) * .16); top: calc(50% - var(--cell) * .13); font-size: calc(var(--cell) * .2); animation: tomber .35s cubic-bezier(.3, 1.5, .5, 1); }
+.pose .gem { position: absolute; left: calc(50% + var(--cell) * .16); top: calc(50% - var(--cell) * .17); font-size: calc(var(--cell) * .195); animation: tomber .35s cubic-bezier(.3, 1.5, .5, 1); }
 @keyframes tomber { from { transform: translateY(-40px) scale(1.7); opacity: 0; } }
 
 #revele { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 5; }
@@ -187,7 +183,7 @@ aside { grid-area: cote; position: relative; z-index: 4; background: var(--encre
 .ovation i { display: flex; justify-content: space-between; align-items: start; font-style: normal; font-size: .72rem; font-weight: 700; margin: 0 -7px; border-top: 3px solid var(--etoile); }
 .ovation u { width: 14px; text-align: center; text-decoration: none; }
 .ovation u.max { background: var(--etoile); color: var(--encre); min-height: 8px; }
-.ovation > span { position: absolute; top: 5px; transform: translate(calc(-50% + var(--k) * 9px), calc(var(--k) * -3px)); font-size: .98rem; transition: left .6s; }
+.ovation > span { position: absolute; top: 5px; transform: translate(calc(-50% + var(--k) * 15px), calc(var(--k) * -3px)); font-size: .98rem; transition: left .6s; }
 .joueurs { display: grid; gap: 8px; align-content: start; }
 .joueur { border: 0; text-align: left; background: var(--papier); color: var(--encre); padding: 8px 10px 8px 16px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; border-left: 0; width: 100%; font-size: .95rem; }
 .joueur::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--j); }
@@ -196,11 +192,23 @@ aside { grid-area: cote; position: relative; z-index: 4; background: var(--encre
 .qui { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .qui strong { font-weight: 900; font-stretch: 85%; font-size: 1.15rem; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qui em { font-size: .8rem; color: #8a0f2f; font-weight: 700; font-style: normal; }
-.mission { display: flex; align-items: center; gap: 8px; font-weight: 700; justify-self: end; }
-.mission img:first-child { width: 34px; height: 22px; object-fit: contain; }
-.but { display: inline-flex; align-items: center; gap: 4px; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-.but b { font-weight: 900; min-width: .7em; text-align: center; }
-.hors { font-size: .78rem; opacity: .6; display: inline-flex; align-items: center; gap: 2px; min-width: 30px; }
+.mission { grid-column: 1/-1; display: grid; gap: 5px; }
+.nain { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: .92rem; line-height: 1.1; }
+.nain img { width: 40px; height: 22px; object-fit: contain; }
+.but { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.vise { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 6px; padding: 4px 8px 4px 5px; border-radius: 5px; border: 2px solid var(--t); color: var(--encre); background: #fff; }
+.vise.principal { background: var(--t); color: var(--sur); }
+.tG { --t: #00695c; --sur: #fff; } .tC { --t: #5b2fa8; --sur: #fff; } .tP { --t: #f58ac6; --sur: #1b1440; }
+.vise i { grid-column: 1/-1; font-style: normal; font-weight: 700; font-size: .8rem; line-height: 1.2; padding-left: 3px; }
+.vise em { font-style: normal; font-weight: 800; font-stretch: 66%; font-size: 1rem; line-height: 1.1; white-space: nowrap; }
+.joueur .mission { display: contents; } .joueur .nain { justify-self: end; font-stretch: 80%; } .joueur .but { grid-column: 1/-1; }
+.vise .badge { width: 28px; height: 28px; vertical-align: 0; } .principal .badge { border-radius: 6px; box-shadow: 0 0 0 2px #fff; background: #fff; }
+.vise b { font-weight: 900; font-size: 1.45rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.joueur:not(.ample) .vise i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.joueur:not(.ample) .vise { position: relative; padding-block: 2px; } .joueur:not(.ample) .vise .badge { width: 24px; height: 24px; }
+.carte-mission { display: grid; gap: 10px; border: 3px solid var(--encre); border-radius: 8px; padding: 14px; background: #fff; } .carte-mission h3 { display: flex; align-items: center; gap: 8px; }
+.carte-mission .nain { font-size: 1.35rem; font-weight: 900; } .carte-mission .nain img { width: 84px; height: 44px; }
+.carte-mission .vise { padding: 8px 12px; } .carte-mission .vise i { font-size: 1rem; } .carte-mission .vise em { font-size: 1.25rem; } .carte-mission .vise .badge { width: 38px; height: 38px; } .carte-mission .vise b { font-size: 2rem; }
 .points { display: flex; gap: 6px; align-items: start; line-height: 1; font-variant-numeric: tabular-nums; }
 .points > span b { font-weight: 900; font-size: 1.3rem; }
 .points small { font-weight: 800; color: #0b6b3a; font-size: .8rem; margin-left: 2px; }
@@ -252,7 +260,7 @@ aside { grid-area: cote; position: relative; z-index: 4; background: var(--encre
 .note { font-size: .88rem; font-weight: 600; padding: 0 12px; }
 
 /* ---- Écrans moyens et téléphones ---- */
-@media (max-width: 1180px) and (min-width: 901px) { .table { grid-template-columns: minmax(0, 1fr) 340px; } .joueur { grid-template-columns: 1fr; } .mission, .collection { justify-self: start; } }
+@media (max-width: 1180px) and (min-width: 901px) { .table { grid-template-columns: minmax(0, 1fr) 340px; } .joueur { grid-template-columns: 1fr; } .collection, .joueur .nain { justify-self: start; } }
 @media (max-width: 1280px) and (min-width: 901px) { .ambiance { font-size: .8rem; } }
 @media (max-width: 900px) {
   .table { height: auto; min-height: 100dvh; display: flex; flex-direction: column; overflow: visible; }
@@ -325,3 +333,39 @@ body:has(#nl-badge-frame) .pied { padding-bottom: 72px; }
 @media (prefers-reduced-motion: reduce) { .mur .artiste, .lampe { animation: none !important; } }
 .affiche .etoiles:empty { display: none; }
 .scene, .theatre { overflow: clip !important; } /* « hidden » laisserait le navigateur faire glisser la scène */
+
+/* Réactions et chat : une barre au pied des troupes sur ordinateur, en haut de l'écran sur téléphone */
+#causette:empty { display: none; }
+#causette { position: fixed; right: 0; bottom: 0; width: 384px; z-index: 25; background: #2b2160; color: #fff; border-top: 3px solid var(--etoile); }
+.avec-causette aside { padding-bottom: 72px; }
+.avec-causette .voile { padding-bottom: 76px; } .avec-causette .dialogue { max-height: calc(100dvh - 92px); }
+.reactions { display: flex; align-items: center; gap: 4px; padding: 7px 10px; }
+.reactions button:not(.btn) { flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 6px; background: none; font-size: 1.5rem; line-height: 1; padding: 0; }
+.reactions button:not(.btn):hover { background: #46398c; } .reactions button:not(.btn):active { transform: scale(1.25); }
+.reactions .btn { background: var(--etoile); color: var(--encre); padding: .4em .8em; } .reactions .btn:hover { background: #ffdd70; }
+.non-lus { background: #d3174b; color: #fff; border-radius: 1em; min-width: 1.6em; padding: .1em .4em; font-size: .85rem; }
+.fil { display: none; position: absolute; right: 0; bottom: 100%; width: 100%; height: min(440px, 60dvh); background: var(--papier); color: var(--encre); border: 3px solid var(--etoile); border-bottom: 0; padding: 8px 12px 12px; flex-direction: column; gap: 6px; }
+.ouvert .fil { display: flex; }
+.fil header { display: flex; justify-content: space-between; align-items: center; } .fil h2 { font-weight: 900; font-stretch: 85%; font-size: 1.2rem; }
+#mots { flex: 1; overflow-y: auto; display: grid; align-content: start; gap: 7px; overscroll-behavior: contain; }
+#mots li { line-height: 1.3; overflow-wrap: anywhere; } #mots .gem, .bulle .gem { font-size: .7rem; margin-right: 5px; } #mots strong, .bulle strong { font-weight: 800; margin-right: .45em; }
+#mots .mien { background: #ebe7fb; border-radius: 6px; padding: 3px 7px; } #mots .vide { color: var(--gris); }
+#causette-note { color: #8a0f2f; font-weight: 700; font-size: .9rem; } #causette-note:empty { display: none; }
+#parler { display: flex; gap: 6px; } #parler input { flex: 1; min-width: 0; border: 2px solid var(--encre); border-radius: 4px; padding: .5em .6em; background: #fff; font-size: 16px; }
+#bulles { position: fixed; z-index: 26; left: 18px; bottom: 134px; width: min(420px, calc(100vw - 36px)); display: grid; gap: 8px; justify-items: start; pointer-events: none; }
+.bulle { background: #fff; color: var(--encre); border: 3px solid var(--encre); border-radius: 16px 16px 16px 3px; padding: 7px 14px; font-weight: 600; line-height: 1.3; max-width: 100%; overflow-wrap: anywhere; animation: surgir .3s cubic-bezier(.3, 1.6, .5, 1); }
+.bulle.reaction { background: var(--etoile); font-size: 1.15rem; } .emoji { font-size: 1.5em; vertical-align: -.12em; font-weight: 400; }
+@keyframes surgir { from { transform: translateY(24px) scale(.6); opacity: 0; } }
+@media (max-width: 1180px) and (min-width: 901px) { #causette { width: 340px; } }
+@media (max-width: 900px) {
+  #causette { left: 0; width: 100%; top: 0; bottom: auto; border-top: 0; border-bottom: 3px solid var(--etoile); padding-top: env(safe-area-inset-top); }
+  .avec-causette { padding-top: calc(57px + env(safe-area-inset-top)); } .avec-causette aside { padding-bottom: 12px; }
+  .avec-causette .voile { padding: calc(64px + env(safe-area-inset-top)) 8px 8px; } .avec-causette .dialogue { max-height: calc(100dvh - 74px); }
+  .reactions { padding: 5px 8px; gap: 2px; }
+  .fil { position: static; border: 0; height: min(46dvh, 380px); }
+  .ouvert ~ #bulles { display: none; } /* tout est déjà dans le chat ouvert */
+  #bulles { left: 8px; bottom: auto; top: calc(68px + env(safe-area-inset-top)); width: calc(100vw - 16px); }
+}
+@media (max-width: 1180px) and (min-width: 901px) { .joueur .vise { gap: 0 4px; padding-inline: 4px 5px; } .joueur .vise .badge { width: 23px; height: 23px; } .joueur .vise em { font-size: .88rem; } .joueur .vise b { font-size: 1.2rem; } }
+@media (max-width: 560px) { .carte-mission, .carte-mission .mission, .carte-mission .but { grid-template-columns: minmax(0, 1fr); } .carte-mission .nain { font-size: 1.1rem; font-stretch: 85%; } .carte-mission .nain img { width: 60px; } }
+@media (max-width: 380px) { .joueur .vise em { font-size: .88rem; } .joueur .vise .badge { width: 22px; height: 22px; } .joueur .vise b { font-size: 1.2rem; } }

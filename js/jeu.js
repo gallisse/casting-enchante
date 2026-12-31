@@ -41,6 +41,8 @@ async function rejoindre(code, creer) {
   const s = salon = new Salon(code, moi, {
     liaison: (n) => { vue.liaison = n; dessiner(); },
     presents: () => { if (vue.ecran !== "accueil") dessiner(); },
+    mots: (l, direct) => { if (!direct) Causette.rappeles(); Causette.recevoir(l, direct); },
+    bonjour: () => Causette.rappeler(),
     doc: (doc) => { recevoirEtat(doc.etat); memoriser(); },
   });
   if (memo.doc) { s.doc = memo.doc; recevoirEtat(memo.doc.etat); }
@@ -136,13 +138,13 @@ function vueAccueil() {
 const listePresents = () => (salon ? [...salon.presents.values()].sort((a, b) => b.hote - a.hote || a.arrive - b.arrive || (a.id < b.id ? -1 : 1)) : []);
 
 function vueSalon() {
-  const p = listePresents(), nb = Math.min(p.length, 5), fichier = location.protocol === "file:", faux = { joueurs: p };
+  const p = listePresents(), nb = Math.min(p.length, 5), fichier = location.protocol === "file:";
   return `<div class="accueil">${grandeAffiche()}
     <section class="volet"><h2>Le jury s'installe</h2><p>${fichier ? "Donnez ce code aux autres joueurs." : "Envoyez le lien aux autres joueurs, ou dictez-leur le code."} Il faut être de 2 à 5.</p>
     <p class="code">${afficherCode(esc(vue.code))}</p>${btn("copier", vue.copie ? "Copié" : fichier ? "Copier le code" : "Copier le lien", "doux")}
     ${erreurHtml()}
     <h3>${vue.liaison ? pluriel(p.length, "joueur") + (p.length > 1 ? " présents" : " présent") : "Connexion au salon…"}</h3>
-    <ul class="presents">${p.map((j, i) => `<li>${i < 5 ? gemme(faux, i) : ""}${esc(j.nom)}${j.id === moi.id ? " (vous)" : ""}${i >= 5 ? ", spectateur" : ""}</li>`).join("")}</ul>
+    <ul class="presents">${p.map((j, i) => `<li>${i < 5 ? pierre(i) : ""}${esc(j.nom)}${j.id === moi.id ? " (vous)" : ""}${i >= 5 ? ", spectateur" : ""}</li>`).join("")}</ul>
     ${moi.hote ? btn("demarrer", nb < 2 ? "En attente d'un deuxième joueur" : `Commencer à ${nb}`, "grand", nb < 2 ? "disabled" : "") : "<p>La personne qui a créé la partie va la lancer.</p>"}
     <button class="lien" data-f="quitter">Quitter</button></section></div>`;
 }
@@ -271,20 +273,25 @@ function vuePublic(e) {
   const pop = e.joueurs.map((_, i) => { const c = compte(e, i); return c.pop + c.ds; }), max = Math.max(...pop), rang = {};
   return `<h2>Le public</h2><p>La troupe la plus étoilée gagne ${pluriel(REGLAGES.prixDuPublic, "point")} à la fin.</p><div class="ovation" role="img" aria-label="${esc(e.joueurs.map((j, i) => `${j.nom} ${pluriel(pop[i], "étoile")}`).join(", "))}">
     <i>${Array.from({ length: 19 }, (_, k) => `<u class="${k === max && max ? "max" : ""}">${k % 3 ? "" : k}</u>`).join("")}</i>
-    ${pop.map((p, i) => { const k = (rang[p] = (rang[p] ?? -1) + 1); return `<span style="left:${(p / 18) * 100}%;--k:${k}">${gemme(e, i)}</span>`; }).join("")}</div>`;
+    ${pop.map((p, i) => { const k = (rang[p] = (rang[p] ?? -1) + 1); return `<span style="left:${(p / 18) * 100}%;--k:${k}">${pierre(i)}</span>`; }).join("")}</div>`;
 }
 
 const visage = (x) => { const a = ARTISTES[x.id]; return `<span class="visage ${a.peuple}" title="${esc(a.nom)}"><i style="background-image:url(${a.image})"></i></span>`; };
+// La carte mission : le Nainpresario, le talent à rassembler, celui à limiter, et où en est la troupe du jour
+function vueMission(nain, b) {
+  const but = (t, mot, n, classe) => `<span class="vise ${classe} t${t}"><i>${mot}</i>${badge(t).replace(/alt="[^"]*"/, 'alt=""')}<em>${TALENTS[t].pluriel}</em>${b ? `<b>${n}</b>` : ""}</span>`;
+  return `<span class="mission" title="${esc(nain.nom)} : plus de ${TALENTS[nain.plus].pluriel} que de ${TALENTS[nain.moins].pluriel}. ${SAUVER(nain)}"><span class="nain"><img src="${nain.image}" alt=""><span>${esc(nain.nom)}</span></span><span class="but">${but(nain.plus, "Plus de", b?.plus, "principal")}${but(nain.moins, "que de", b?.moins, "second")}</span></span>`;
+}
 function vueJoueur(e, i) {
   const j = e.joueurs[i], nain = NAINS[j.nain], c = compte(e, i), b = c.b;
   const loin = !vue.local && salon && vue.liaison && i !== maPlace() && !salon.presents.has(j.id);
   const passe = e.bilans.slice(0, e.phase === "soir" ? vue.bilansVus : e.bilans.length).map((x) => x.joueurs[i].troupe);
   const jours = [0, 1, 2].map((k) => passe[k] || (k === e.jour - 1 && c.enJeu ? troupeDe(e, i).map((x) => ({ id: e.grille[x] })) : []));
-  const autre = LETTRES.find((k) => k !== nain.plus && k !== nain.moins), plusieurs = (d) => (c.enJeu ? `<small>+${d}</small>` : "");
+  const plusieurs = (d) => (c.enJeu ? `<small>+${d}</small>` : "");
   const total = e.phase === "fin" ? classement(e).find((x) => x.i === i) : null;
   return `<button class="joueur ${e.phase === "jeu" && aLaMain(e) === i ? "actif" : ""} ${e.n < 4 || (i === maPlace() && !vue.local) ? "ample" : ""}" style="${couleur(i)}" data-f="troupe" data-v="${i}" aria-label="Voir la troupe de ${esc(j.nom)}">
-    <span class="qui">${gemme(e, i)}<strong>${esc(j.nom)}</strong>${loin ? "<em>absent</em>" : ""}${total ? `<span class="score-final"><b>${total.score}</b> ${total.score > 1 ? "points" : "point"}</span>` : ""}</span>
-    <span class="mission" title="${esc(nain.nom)} : plus de ${TALENTS[nain.plus].pluriel} que de ${TALENTS[nain.moins].pluriel}. ${SAUVER(nain)}"><img src="${nain.image}" alt=""><span class="but">${badge(nain.plus)}<b>${c.enJeu ? b.plus : ""}</b>&gt;<b>${c.enJeu ? b.moins : ""}</b>${badge(nain.moins)}</span>${c.enJeu ? `<span class="hors">${badge(autre)}${b.talents[autre]}</span>` : ""}</span>
+    <span class="qui">${pierre(i)}<strong>${esc(j.nom)}</strong>${loin ? "<em>absent</em>" : ""}${total ? `<span class="score-final"><b>${total.score}</b> ${total.score > 1 ? "points" : "point"}</span>` : ""}</span>
+    ${vueMission(nain, c.enJeu ? b : null)}
     <span class="points"><span><b>${c.perf}</b>${plusieurs(c.dp)}<i>Performance</i></span><span class="fois">+</span><span><b>${c.equi}</b>${plusieurs(c.de)}<i>Équilibre</i></span><span class="pop"><b>${c.pop}</b>${plusieurs(c.ds)}<i>Étoiles</i></span></span>
     <span class="collection">${jours.map((t, k) => `<span class="${k === e.jour - 1 ? "ici" : ""}">${[0, 1, 2].map((n) => (t[n] ? visage(t[n]) : '<span class="visage vide"></span>')).join("")}</span>`).join("")}</span></button>`;
 }
@@ -322,7 +329,7 @@ function vueBilan(e, k, pied) {
   return cadre(`${JOURNEES[k].nom} : le décompte`, `<div class="bilan">${b.joueurs.map((x, i) => {
     const n = NAINS[e.joueurs[i].nain], ecart = x.plus - x.moins;
     const pourquoi = !x.plus ? "il manque le talent principal" : !x.moins ? (x.perf ? "spectacle sauvé" : "ni complémentaire, ni trois talents principaux") : ecart <= 0 ? "pas assez du talent principal" : `écart de ${ecart}`;
-    return `<section style="${couleur(i)}"><h3>${gemme(e, i)}${esc(e.joueurs[i].nom)}<b>${x.totalPerf} + ${x.totalEqui} = ${x.totalPerf + x.totalEqui}</b></h3>
+    return `<section style="${couleur(i)}"><h3>${pierre(i)}${esc(e.joueurs[i].nom)}<b>${x.totalPerf} + ${x.totalEqui} = ${x.totalPerf + x.totalEqui}</b></h3>
       <div class="troupe">${x.troupe.map(vignette).join("")}</div>
       <dl><dt>Performance</dt><dd>${badge(n.plus)}${x.plus} contre ${badge(n.moins)}${x.moins}, ${pourquoi}</dd><dd>+${x.perf}</dd>
       <dt>Équilibre</dt><dd>${pluriel(x.peuples, "peuple")}</dd><dd>+${x.equi}</dd>
@@ -334,14 +341,14 @@ function vueBilan(e, k, pied) {
 function afficheFinale(e, x) {
   const j = e.joueurs[x.i];
   return `<article class="finale" style="${couleur(x.i)}"><button class="placard" data-f="affiche" data-v="${x.i}" aria-label="Voir en grand l'affiche de ${esc(j.nom)}">${Programme.affiche(e, x)}</button>
-    <div class="cartel">${gemme(e, x.i)}<p><strong>${esc(j.nom)}</strong><span>${j.perf} + ${j.equi}${x.prix ? ` + ${x.prix}` : ""}</span></p><b class="total">${x.score}<small> pts</small></b></div></article>`;
+    <div class="cartel">${pierre(x.i)}<p><strong>${esc(j.nom)}</strong><span>${j.perf} + ${j.equi}${x.prix ? ` + ${x.prix}` : ""}</span></p><b class="total">${x.score}<small> pts</small></b></div></article>`;
 }
 function vueAffiche(e, i) {
   return cadre(`L'affiche de ${e.joueurs[i].nom}`, `<div class="placard grand">${Programme.affiche(e, classement(e).find((x) => x.i === i))}</div>`, btn("fermer", "Retour aux scores"), "nuit seule");
 }
 // Le score final de chacun, du premier au dernier
 const tableauFinal = (e, l) => `<table class="scores"><caption>Score final</caption><thead><tr><th scope="col">Rang</th><th scope="col">Joueur</th><th scope="col"><span class="long">Performance</span><abbr title="Performance">Perf.</abbr></th><th scope="col"><span class="long">Équilibre</span><abbr title="Équilibre">Équi.</abbr></th><th scope="col"><span class="long">Prix du public</span><abbr title="Prix du public">Prix</abbr></th><th scope="col">Score</th></tr></thead><tbody>
-    ${l.map((x) => { const j = e.joueurs[x.i]; return `<tr class="${x.rang === 1 ? "premier" : ""}" style="${couleur(x.i)}"><td>${x.rang}${x.rang === 1 ? "er" : "e"}</td><th scope="row"><span>${gemme(e, x.i)}<b>${esc(j.nom)}</b></span></th><td>${j.perf}</td><td>${j.equi}</td><td>${x.prix ? `+${x.prix}` : "0"}</td><td class="total">${x.score}</td></tr>`; }).join("")}</tbody></table>`;
+    ${l.map((x) => { const j = e.joueurs[x.i]; return `<tr class="${x.rang === 1 ? "premier" : ""}" style="${couleur(x.i)}"><td>${x.rang}${x.rang === 1 ? "er" : "e"}</td><th scope="row"><span>${pierre(x.i)}<b>${esc(j.nom)}</b></span></th><td>${j.perf}</td><td>${j.equi}</td><td>${x.prix ? `+${x.prix}` : "0"}</td><td class="total">${x.score}</td></tr>`; }).join("")}</tbody></table>`;
 function vueFin(e) {
   const l = classement(e), g = l.filter((x) => x.rang === 1).map((x) => e.joueurs[x.i].nom);
   return cadre(g.length > 1 ? `Victoire partagée : ${g.join(" et ")}` : `${g[0]} remporte le casting !`, `${tableauFinal(e, l)}<div class="finales">${l.map((x) => afficheFinale(e, x)).join("")}</div>
@@ -354,7 +361,7 @@ function vueTroupe(e, i) {
   const j = e.joueurs[i], nain = NAINS[j.nain], c = compte(e, i), vus = e.phase === "soir" ? vue.bilansVus : e.bilans.length;
   const jours = e.bilans.slice(0, vus).map((b) => b.joueurs[i].troupe);
   if (c.enJeu) jours.push(troupeDe(e, i).map((x) => ({ id: e.grille[x], talents: talentsDe(e, x), etoiles: etoilesDe(e, x) })));
-  return cadre(`La troupe de ${j.nom}`, `<p>${esc(nain.nom)} : plus de ${TALENTS[nain.plus].pluriel} que de ${TALENTS[nain.moins].pluriel}. ${SAUVER(nain)}</p>
+  return cadre(`La troupe de ${j.nom}`, `<div class="carte-mission"><h3>${pierre(i)}Sa mission</h3>${vueMission(nain, c.enJeu ? c.b : null)}<p>Plus l'écart est grand, plus la Performance rapporte, jusqu'à 3 points par séance. ${SAUVER(nain)}</p></div>
     ${jours.map((t, k) => `<h3>${JOURNEES[k].nom}</h3><div class="troupe">${t.map(vignette).join("") || "<p>Personne pour l'instant.</p>"}</div>`).join("")}`, btn("fermer", "Fermer"), "");
 }
 
@@ -450,6 +457,7 @@ function dessiner() {
     document.body.className = vue.ecran === "salon" ? "j2" : "j1";
     poser("page", vue.ecran === "accueil" ? vueAccueil() : vueSalon());
   }
+  Causette.suivre();
   const fen = vueFenetre();
   poser("fenetre", fen);
   $app.inert = !!fen;
@@ -516,6 +524,8 @@ const commandes = {
   recruter() { faire({ type: "recruter", c: vue.sel }); },
   choisir(v) { const [k, x] = v.split(":"); vue.effet = { ...vue.effet, [k]: x }; dessiner(); },
   recommencer() { vue.effet = {}; dessiner(); },
+  causette() { Causette.basculer(); },
+  reagir(v) { Causette.reagir(v); },
   appliquer() { faire({ type: "effet", ...etapeEffet(vue.etat).options[0] }); },
 };
 
@@ -536,8 +546,8 @@ document.addEventListener("click", (ev) => {
   if (b && !b.disabled) commandes[b.dataset.f]?.(b.dataset.v);
 });
 addEventListener("keydown", (ev) => {
-  if (ev.key === "Escape") { if (vue.fenetre) commandes.fermer(); else if (vue.sel !== null) commandes.annuler(); }
-  if (ev.key === "Enter" && ev.target.tagName === "INPUT") commandes[ev.target.id === "code" ? "rejoindre-code" : ev.target.id === "locaux" ? "local" : vue.code ? "rejoindre-lien" : "creer"]();
+  if (ev.key === "Escape") { if (Causette.ouvert()) Causette.basculer(); else if (vue.fenetre) commandes.fermer(); else if (vue.sel !== null) commandes.annuler(); }
+  if (ev.key === "Enter" && ev.target.tagName === "INPUT" && ev.target.id !== "mot") commandes[ev.target.id === "code" ? "rejoindre-code" : ev.target.id === "locaux" ? "local" : vue.code ? "rejoindre-lien" : "creer"]();
 });
 addEventListener("pagehide", () => salon && salon.direAdieu());
 addEventListener("pageshow", (ev) => ev.persisted && salon && salon.presence(true));
