@@ -71,7 +71,7 @@ const ARTISTES = [
   ["Lutin Visible", "PPC", 13, 0, "!"],
   ["Lutin Saisissable", "PPG", 15, 0, "!"],
 ].map(([nom, talents, portrait, etoiles, fort], id) => ({
-  nom, talents, etoiles, portrait, vedette: !!fort, image: `images/artistes/${id}.svg`,
+  nom, talents, etoiles, portrait, vedette: !!fort, image: `images/artistes/${id}.webp`,
   peuple: nom.startsWith("Fée") ? "fee" : nom.startsWith("Troll") ? "troll" : "lutin",
 }));
 

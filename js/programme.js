@@ -32,7 +32,7 @@ const Programme = (() => {
   function affiche(e, r) {
     const j = e.joueurs[r.i], S = STYLES[r.i % STYLES.length], id = `pr${r.i}`, troupe = e.bilans.flatMap((b) => b.joueurs[r.i].troupe).sort((a, b) => b.etoiles - a.etoiles);
     const noms = troupe.map((t) => ARTISTES[t.id].nom), bandeau = S.surBande, nain = NAINS[j.nain].nom;
-    const perso = (k) => { const [cx, sol, h] = PLACES[k], l = h * 280 / 260; return `<image href="images/affiches/${troupe[k].id}.svg" x="${f(cx - l / 2)}" y="${f(sol - h * .925)}" width="${f(l)}" height="${h}"/>`; };
+    const perso = (k) => { const [cx, sol, h] = PLACES[k], c = h * .92; return `<image href="images/affiches/${troupe[k].id}.webp" x="${f(cx - c / 2)}" y="${f(sol - c * .98)}" width="${f(c)}" height="${f(c)}" preserveAspectRatio="xMidYMax"/>`; };
     const rang = (l) => `<g filter="url(#${id}d)">${l.filter((k) => troupe[k]).map(perso).join("")}</g>`;
     const autres = noms.slice(3), moitie = Math.ceil(autres.length / 2), T = { police: S.police };
     const lieu = S.police === "Rye" ? S.surBande : S.texte;
