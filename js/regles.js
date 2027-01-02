@@ -67,7 +67,8 @@ function installerJournee(e) {
   }
   e.gemmes = Array(e.grille.length).fill(null); // numéro de gemme : joueur × 3 + tour
   e.modifs = e.grille.map(() => ({ G: 0, C: 0, P: 0 }));
-  e.astres = e.grille.map(() => 0); // étoiles gagnées (En pleine ascension)
+  e.peuples = e.grille.map(() => null); // jetons Peuple (Métamorphe), jusqu'au décompte
+  e.astres = e.grille.map(() => 0); // étoiles gagnées (Étoile montante)
   // tempéraments[c] = { carte, joue } ; le jour 3 ils sont attribués d'avance, dans l'ordre de la grille
   e.temperaments = e.grille.map((id) => (e.jour === 3 && ARTISTES[id].vedette ? { carte: e.pioche.shift(), joue: false } : null));
   const totaux = e.joueurs.map(scoreDe), mini = Math.min(...totaux);
@@ -83,6 +84,7 @@ const talentsRares = (e) => LETTRES.filter((t) => e.grille.filter((i) => ARTISTE
 /* ---------- Lecture de l'état ---------- */
 const scoreDe = (j) => j.perf + j.equi;
 const artiste = (e, c) => ARTISTES[e.grille[c]];
+const peupleDe = (e, c) => e.peuples?.[c] || artiste(e, c).peuple;
 const proprio = (e, c) => (e.gemmes[c] === null ? null : Math.floor(e.gemmes[c] / 3));
 // Qui décide maintenant : le joueur dont c'est le tour, ou le propriétaire de la gemme arrivée sur la vedette qui se révèle
 const aLaMain = (e) => (e.attente ? proprio(e, e.attente.c) : e.actif);
@@ -110,7 +112,7 @@ const pointsPerf = (plus, moins) => (!moins ? (plus >= 3 ? 1 : 0) : !plus ? 0 : 
 function evaluer(e, i) {
   const nain = NAINS[e.joueurs[i].nain], cases = troupeDe(e, i), talents = { G: 0, C: 0, P: 0 };
   for (const c of cases) { const u = talentsDe(e, c); for (const k of LETTRES) talents[k] += u[k]; }
-  const peuples = new Set(cases.map((c) => artiste(e, c).peuple)).size;
+  const peuples = new Set(cases.map((c) => peupleDe(e, c))).size;
   return { talents, plus: talents[nain.plus], moins: talents[nain.moins], peuples, perf: pointsPerf(talents[nain.plus], talents[nain.moins]), equi: REGLAGES.equilibre[peuples], pop: cases.reduce((s, c) => s + etoilesDe(e, c), 0) };
 }
 
@@ -128,26 +130,32 @@ function temperamentPrevu(e, c) {
 
 /* ---------- Tempéraments : tous les choix complets possibles ---------- */
 function choix(e, carte, c) {
-  const siens = possedes(e, c), v = voisins(e, c), libres = casesLibres(e);
+  const siens = possedes(e, c), v = voisins(e, c);
   switch (carte) {
     case "perfectionniste": return siens.map((talent) => ({ talent }));
-    case "soif": return LETTRES.filter((t) => !siens.includes(t)).map((talent) => ({ talent }));
-    case "crise": return siens.flatMap((soi) => LETTRES.filter((t) => t !== soi).map((talent) => ({ soi, talent })));
-    case "elan": case "don": return siens.flatMap((talent) => v.map((cible) => ({ talent, cible })));
+    case "touche": return LETTRES.filter((t) => !siens.includes(t)).map((talent) => ({ talent }));
+    case "reconversion": return siens.flatMap((soi) => LETTRES.filter((t) => t !== soi).map((talent) => ({ soi, talent })));
+    case "mentor": case "don": return siens.flatMap((talent) => v.map((cible) => ({ talent, cible })));
     case "voleur": return v.flatMap((cible) => possedes(e, cible).map((talent) => ({ cible, talent })));
-    case "onde": {
+    case "saboteur": {
       // Deux opérations indépendantes : si l'une est impossible, l'autre s'applique quand même
       const autres = v.flatMap((cible) => possedes(e, cible).map((talent) => ({ cible, talent })));
       if (!siens.length) return autres;
       return siens.flatMap((soi) => (autres.length ? autres.map((o) => ({ soi, ...o })) : [{ soi }]));
     }
-    case "charisme": {
+    case "magnetique": {
       const autres = e.gemmes.map((_, k) => k).filter((k) => e.gemmes[k] !== null && k !== c);
-      return autres.flatMap((source) => v.filter((k) => libres.includes(k)).map((cible) => ({ source, cible })));
+      return autres.flatMap((source) => v.filter((k) => k !== source).map((cible) => ({ source, cible })));
     }
-    case "demission": return v.filter((k) => libres.includes(k)).map((cible) => ({ cible }));
-    case "girouette": return e.gemmes.map((_, k) => k).filter((k) => ![null, proprio(e, c)].includes(proprio(e, k))).map((cible) => ({ cible }));
-    case "surexcite": return Object.keys(SENS).map((sens) => ({ sens }));
+    case "bagarreur": {
+      const pousser = (x) => Object.keys(SENS).filter((sens) => rangee(e, x, sens)).map((sens) => ({ source: x, sens }));
+      const voisines = v.filter((k) => e.gemmes[k] !== null).flatMap(pousser);
+      // À défaut d'une gemme voisine que l'on puisse pousser, celle de la vedette
+      return voisines.length ? voisines : pousser(c).map(({ sens }) => ({ sens }));
+    }
+    case "metamorphe": return Object.keys(PEUPLES).filter((p) => p !== peupleDe(e, c)).map((peuple) => ({ peuple }));
+    case "passe": return e.gemmes.map((_, k) => k).filter((k) => ![null, proprio(e, c)].includes(proprio(e, k))).map((cible) => ({ cible }));
+    case "farandole": return Object.keys(SENS).map((sens) => ({ sens }));
     default: return [];
   }
 }
@@ -155,33 +163,52 @@ function choix(e, carte, c) {
 // [colonne ?, pas, texte]
 const SENS = { gauche: [false, -1, "vers la gauche"], droite: [false, 1, "vers la droite"], haut: [true, -1, "vers le haut"], bas: [true, 1, "vers le bas"] };
 
+// Bagarreur : cases des gemmes qui se suivent depuis x dans ce sens, ou null si le bord arrive avant une case libre
+function rangee(e, x, sens) {
+  const [colonne, pas] = SENS[sens], l = [];
+  let lig = Math.floor(x / e.colonnes), col = x % e.colonnes;
+  for (;; colonne ? (lig += pas) : (col += pas)) {
+    if (lig < 0 || lig >= e.lignes || col < 0 || col >= e.colonnes) return null;
+    const k = lig * e.colonnes + col;
+    l.push(k);
+    if (e.gemmes[k] === null) return l;
+  }
+}
+
 function appliquerEffet(e, carte, c, a) {
   const nom = (k) => artiste(e, k).nom, T = (t) => TALENTS[t].nom;
   const plus = (k, t) => e.modifs[k][t]++, moins = (k, t) => e.modifs[k][t]--;
   switch (carte) {
-    case "perfectionniste": case "soif": plus(c, a.talent); return `${nom(c)} gagne ${T(a.talent)}.`;
-    case "crise": moins(c, a.soi); plus(c, a.talent); return `${nom(c)} abandonne ${T(a.soi)} pour ${T(a.talent)}.`;
-    case "elan": plus(a.cible, a.talent); return `${nom(a.cible)} gagne ${T(a.talent)}.`;
+    case "perfectionniste": case "touche": plus(c, a.talent); return `${nom(c)} gagne ${T(a.talent)}.`;
+    case "reconversion": moins(c, a.soi); plus(c, a.talent); return `${nom(c)} abandonne ${T(a.soi)} pour ${T(a.talent)}.`;
+    case "mentor": plus(a.cible, a.talent); return `${nom(a.cible)} gagne ${T(a.talent)}.`;
     case "don": moins(c, a.talent); plus(a.cible, a.talent); return `${nom(c)} donne ${T(a.talent)} à ${nom(a.cible)}.`;
     case "voleur": moins(a.cible, a.talent); plus(c, a.talent); return `${nom(c)} prend ${T(a.talent)} à ${nom(a.cible)}.`;
-    case "onde": {
+    case "saboteur": {
       const f = [];
       if (a.soi) { moins(c, a.soi); f.push(`${nom(c)} perd ${T(a.soi)}`); }
       if (a.cible != null) { moins(a.cible, a.talent); f.push(`${nom(a.cible)} perd ${T(a.talent)}`); }
       return f.join(", ") + ".";
     }
-    case "demission": case "charisme": {
-      const source = a.source ?? c; // Démissionnaire : la gemme de la vedette elle-même
-      const qui = e.joueurs[proprio(e, source)].nom;
-      e.gemmes[a.cible] = e.gemmes[source]; e.gemmes[source] = null;
-      return `la gemme de ${qui} passe de ${nom(source)} à ${nom(a.cible)}.`;
+    case "magnetique": {
+      const [x, y] = [a.source, a.cible].map((k) => proprio(e, k));
+      [e.gemmes[a.source], e.gemmes[a.cible]] = [e.gemmes[a.cible], e.gemmes[a.source]];
+      return y === null ? `la gemme de ${e.joueurs[x].nom} passe de ${nom(a.source)} à ${nom(a.cible)}.`
+        : `la gemme de ${e.joueurs[x].nom} arrive sur ${nom(a.cible)}, celle de ${e.joueurs[y].nom} part sur ${nom(a.source)}.`;
     }
-    case "girouette": {
+    case "bagarreur": {
+      const depart = a.source ?? c, l = rangee(e, depart, a.sens), n = l.length - 1, qui = e.joueurs[proprio(e, depart)].nom;
+      for (let i = n; i > 0; i--) e.gemmes[l[i]] = e.gemmes[l[i - 1]];
+      e.gemmes[depart] = null;
+      return `la gemme de ${qui} est poussée ${SENS[a.sens][2]} depuis ${nom(depart)}${n > 1 ? `, avec ${n > 2 ? `les ${n - 1} suivantes` : "la suivante"}` : ""}.`;
+    }
+    case "metamorphe": e.peuples[c] = a.peuple; return `${nom(c)} devient ${PEUPLES[a.peuple]} jusqu'au décompte.`;
+    case "passe": {
       const autre = proprio(e, a.cible);
       [e.gemmes[c], e.gemmes[a.cible]] = [e.gemmes[a.cible], e.gemmes[c]];
       return `${e.joueurs[autre].nom} reçoit ${nom(c)} et cède ${nom(a.cible)}.`;
     }
-    case "surexcite": {
+    case "farandole": {
       const l = Math.floor(c / e.colonnes), k = c % e.colonnes, [colonne, pas, texte] = SENS[a.sens];
       const cases = colonne ? Array.from({ length: e.lignes }, (_, i) => i * e.colonnes + k) : Array.from({ length: e.colonnes }, (_, i) => l * e.colonnes + i);
       const avant = cases.map((x) => e.gemmes[x]), n = cases.length;
@@ -207,7 +234,7 @@ function jouer(etat, joueur, action) {
   } else if (action.type === "effet") {
     if (!e.attente) refuser("Aucun Tempérament à appliquer.");
     const { carte, c } = e.attente;
-    const a = choix(e, carte, c).find((o) => ["talent", "cible", "soi", "sens", "source"].every((k) => o[k] === action[k]));
+    const a = choix(e, carte, c).find((o) => ["talent", "cible", "soi", "sens", "source", "peuple"].every((k) => o[k] === action[k]));
     if (!a) refuser("Ce choix n'est pas possible.");
     const suite = appliquerEffet(e, carte, c, a);
     noter(e, joueur, `révèle ${TEMPERAMENTS[carte].nom} : ${suite}`);
@@ -228,7 +255,7 @@ function declencher(e) {
     t.joue = true;
     e.reveles.push({ carte: t.carte, id: e.grille[c] });
     if (choix(e, t.carte, c).length) { e.attente = { carte: t.carte, c }; return true; }
-    const suite = t.carte === "ascension" ? (etoilesDe(e, c) < ETOILES_MAX ? (e.astres[c]++, `${artiste(e, c).nom} gagne une étoile de popularité.`) : "deux étoiles déjà, le maximum.") : "effet impossible, il est ignoré.";
+    const suite = t.carte === "etoile" ? (etoilesDe(e, c) < ETOILES_MAX ? (e.astres[c]++, `${artiste(e, c).nom} gagne une étoile de popularité.`) : "deux étoiles déjà, le maximum.") : "effet impossible, il est ignoré.";
     noter(e, proprio(e, c), `révèle ${TEMPERAMENTS[t.carte].nom} : ${suite}`);
   }
   return false;
@@ -238,15 +265,15 @@ function joueurSuivant(e) {
   if (++e.rang === e.n) { e.rang = 0; e.tour++; }
   if (e.tour <= REGLAGES.tours) { e.actif = (e.premier + e.rang) % e.n; return; }
   // Décompte. La clairière du soir est gardée : chacun la voit avant de passer à la suite.
-  const { grille, gemmes, modifs, astres, temperaments, jour, reveles } = copie(e);
+  const { grille, gemmes, modifs, peuples, astres, temperaments, jour, reveles } = copie(e);
   e.bilans.push({
-    table: { grille, gemmes, modifs, astres, temperaments, jour, reveles, tour: REGLAGES.tours, attente: null },
+    table: { grille, gemmes, modifs, peuples, astres, temperaments, jour, reveles, tour: REGLAGES.tours, attente: null },
     joueurs: e.joueurs.map((j, i) => {
       const b = evaluer(e, i);
       j.perf += b.perf;
       j.equi += b.equi;
       j.pop += b.pop;
-      return { ...b, troupe: troupeDe(e, i).map((c) => ({ id: e.grille[c], talents: talentsDe(e, c), etoiles: etoilesDe(e, c) })), totalPerf: j.perf, totalEqui: j.equi, totalPop: j.pop };
+      return { ...b, troupe: troupeDe(e, i).map((c) => ({ id: e.grille[c], peuple: peupleDe(e, c), talents: talentsDe(e, c), etoiles: etoilesDe(e, c) })), totalPerf: j.perf, totalEqui: j.equi, totalPop: j.pop };
     }),
   });
   if (e.jour < REGLAGES.journees) installerJournee(e);
@@ -264,5 +291,5 @@ function classement(e) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { REGLAGES, SENS, nouvellePartie, jouer, recrutables, temperamentPrevu, choix, evaluer, pointsPerf, talentsDe, etoilesDe, troupeDe, proprio, voisins, scoreDe, classement, appliquerEffet, aReveler, talentsRares, aLaMain };
+  module.exports = { peupleDe, REGLAGES, SENS, nouvellePartie, jouer, recrutables, temperamentPrevu, choix, evaluer, pointsPerf, talentsDe, etoilesDe, troupeDe, proprio, voisins, scoreDe, classement, appliquerEffet, aReveler, talentsRares, aLaMain };
 }

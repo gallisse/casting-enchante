@@ -32,12 +32,14 @@ const Titres = (() => {
 const titre = (texte, largeur, plafond, classe = "", unite) => { const t = texte.toUpperCase(); return `<span class="titre ${/[ÀÂÉÈÊËÎÏÔÖÛÜ]/.test(t) ? "accent" : ""} ${classe}" style="${Titres.style(t, largeur, plafond, unite)}">${esc(t)}</span>`; };
 
 const scinder = (a) => { const k = a.nom.indexOf(" "); return [a.nom.slice(0, k), a.nom.slice(k + 1)]; };
-// Un numéro : le faisceau du projecteur, puis l'artiste en scène
+// Un artiste : son rond, la place vide où se pose la gemme, puis le bandeau (peuple, recruteur) et son nom
 const portrait = (a) => `<span class="numero"><span class="rond"></span><span class="artiste" style="background-image:url(${a.image})"></span></span>`;
-function visuel(id) {
-  const a = ARTISTES[id], [peuple, nom] = scinder(a);
-  return `<span class="papier">${portrait(a)}<span class="pancarte"><span class="nom"><i>${peuple}</i>${titre(nom, 84, 16)}</span><span class="talents"></span></span></span>`;
+function visuel(id, peuple) {
+  const a = ARTISTES[id], nom = scinder(a)[1];
+  return `<span class="papier">${portrait(a)}<span class="place"></span><span class="barre"><i class="peuple">${etiquette(a, peuple)}</i><b class="a-qui"></b></span><span class="pancarte"><span class="nom">${titre(nom, 92, 19)}</span><span class="talents"></span></span></span>`;
 }
+// Le peuple de l'artiste ; s'il a changé (Métamorphe), le jeton du nouveau peuple
+const etiquette = (a, peuple = a.peuple) => (peuple === a.peuple ? PEUPLES[peuple] : `<span class="jeton ${peuple}">→ ${PEUPLES[peuple]}</span>`);
 
 // Symboles imprimés, gagnés (cerclés) et perdus (barrés)
 function symboles(id, t) {
@@ -49,52 +51,60 @@ function symboles(id, t) {
 }
 
 const Mur = (() => {
-  let hote, cartes = [], gemmes = new Map(), cle = "", taille = "", obs;
+  let hote, cartes = [], gemmes = new Map(), cle = "", obs;
 
   function legende(e, c, jouable) {
     const a = ARTISTES[e.grille[c]], t = talentsDe(e, c), g = proprio(e, c), prevu = temperamentPrevu(e, c), carte = e.temperaments[c];
-    return [a.nom, `${etoilesDe(e, c)} étoile${etoilesDe(e, c) > 1 ? "s" : ""}`, LETTRES.filter((k) => t[k]).map((k) => `${t[k]} ${TALENTS[k].nom}`).join(", ") || "aucun talent",
+    return [a.nom, peupleDe(e, c) !== a.peuple && `devenu ${PEUPLES[peupleDe(e, c)]}`, `${etoilesDe(e, c)} étoile${etoilesDe(e, c) > 1 ? "s" : ""}`, LETTRES.filter((k) => t[k]).map((k) => `${t[k]} ${TALENTS[k].nom}`).join(", ") || "aucun talent",
       a.vedette && "fort tempérament", prevu === "?" ? "Tempérament inconnu" : prevu ? `Tempérament à venir : ${TEMPERAMENTS[prevu].nom}` : carte && `Tempérament révélé : ${TEMPERAMENTS[carte.carte].nom}`,
       g !== null && `recruté par ${e.joueurs[g].nom}`, jouable ? "sélectionnable" : carte && "toucher pour lire l'effet du Tempérament"].filter(Boolean).join(". ");
   }
 
-  function planter(e, graine) {
-    const bois = hote.querySelector(".bois"), g = hote.querySelector(".grille"), w = Math.round(g.offsetWidth), h = Math.round(g.offsetHeight);
-    const t = `${w}/${h}/${e.lignes}`;
-    if (!w || t === taille) return;
-    taille = t;
-    bois.innerHTML = Scene.gradins(e.lignes, w, h);
+  // Chaque gemme se pose exactement sur la place de sa carte, quelle que soit la forme de celle-ci
+  function placer() {
+    for (const d of gemmes.values()) {
+      let x = 0, y = 0;
+      const p = cartes[d.dataset.c].querySelector(".place");
+      for (let n = p; n && n !== hote; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+      d.style.cssText = `left:${x}px;top:${y}px;width:${p.offsetWidth}px;height:${p.offsetHeight}px`;
+    }
   }
 
-  function construire(e, graine) {
+  function construire(e) {
     hote.style.setProperty("--cols", e.colonnes);
     hote.style.setProperty("--ligs", e.lignes);
-    hote.innerHTML = `<div class="bois" aria-hidden="true"></div><div class="grille"></div><div class="gemmes" aria-hidden="true"></div>`;
+    hote.innerHTML = `<div class="grille"></div><div class="gemmes" aria-hidden="true"></div>`;
     cartes = e.grille.map((id, c) => {
       const a = ARTISTES[id], b = document.createElement("button");
       b.dataset.case = c;
       b.style.cssText = `--n:${c};--elan:${((id * 37 + c * 13) % 24) / -10}s`;
       b.innerHTML = `${visuel(id)}<span class="bande"></span><span class="popularite"></span>${a.vedette ? '<span class="fort">!</span>' : ""}`;
-      hote.children[1].append(b);
+      hote.firstChild.append(b);
       return b;
     });
     gemmes = new Map();
-    taille = "";
     obs?.disconnect();
-    obs = new ResizeObserver(() => planter(e, graine));
-    obs.observe(hote.children[1]);
+    obs = new ResizeObserver(placer);
+    obs.observe(hote.firstChild);
   }
 
   // etats : { jouables, choisie, voisines, source, axe }
   function montrer(conteneur, e, etats, graine) {
     const k = `${graine}/${e.jour}`;
-    if (hote !== conteneur || k !== cle) { hote = conteneur; cle = k; construire(e, graine); }
+    if (hote !== conteneur || k !== cle) { hote = conteneur; cle = k; construire(e); }
     const attente = etats.jouables.length > 0;
     cartes.forEach((b, c) => {
       const a = ARTISTES[e.grille[c]], g = proprio(e, c), t = e.temperaments[c], jouable = etats.jouables.includes(c);
-      b.className = ["affiche", a.peuple, a.vedette && "vedette", jouable && "jouable", attente && !jouable && c !== etats.source && c !== etats.choisie && "retrait",
+      b.className = ["affiche", a.peuple, a.vedette && "vedette", jouable && "jouable", attente && !jouable && (e.attente || g === null) && c !== etats.source && c !== etats.choisie && "retrait",
         c === etats.choisie && "choisie", c === etats.source && "source", etats.voisines.includes(c) && "voisine", g !== null && "prise"].filter(Boolean).join(" ");
       b.style.setProperty("--j", g === null ? "transparent" : `var(--joueur-${g})`);
+      b.style.setProperty("--jt", g === null ? "inherit" : `var(--texte-${g})`);
+      const q = b.querySelector(".a-qui"), qh = g === null ? "" : e.joueurs[g].nom;
+      if (q.textContent !== qh) q.textContent = qh;
+      const i = b.querySelector(".peuple"), ih = etiquette(a, peupleDe(e, c));
+      if (i.dataset.h !== ih) { i.dataset.h = ih; i.innerHTML = ih; }
+      // Avant de recruter, ma pierre apparaît en transparence à sa future place
+      b.querySelector(".place").style.backgroundImage = c === etats.choisie && !e.attente ? `url(images/gemmes/${aLaMain(e)}.png)` : "";
       b.setAttribute("aria-disabled", String(!jouable && !t));
       b.setAttribute("aria-label", legende(e, c, jouable));
       const s = b.querySelector(".talents"), html = symboles(e.grille[c], talentsDe(e, c));
@@ -119,10 +129,10 @@ const Mur = (() => {
         hote.lastChild.append(d);
         gemmes.set(g, d);
       }
-      d.style.left = `${((c % e.colonnes) / e.colonnes) * 100}%`;
-      d.style.top = `${(Math.floor(c / e.colonnes) / e.lignes) * 100}%`;
+      d.dataset.c = c;
     });
     for (const [g, d] of gemmes) if (!vues.has(g)) { d.remove(); gemmes.delete(g); }
+    placer();
   }
   return { montrer, oublier() { cle = ""; hote = null; obs?.disconnect(); } };
 })();

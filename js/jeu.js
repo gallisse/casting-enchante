@@ -57,8 +57,8 @@ async function rejoindre(code, creer) {
 // Tous les Tempéraments révélés depuis le début, le dernier étant le plus récent
 const tousReveles = (e) => [...e.bilans.flatMap((b) => b.table.reveles || []), ...(e.phase === "jeu" ? e.reveles : [])];
 const cleReveles = (e) => tousReveles(e).length;
-// Cartes retirées par les règles V9 : une partie commencée avant ne peut pas continuer
-const ANCIENNES = /"(ambitieux|maudit|fusionnel|duos|ego)"/;
+// Cartes retirées par les révisions des règles : une partie commencée avant ne peut pas continuer
+const ANCIENNES = /"(ambitieux|maudit|fusionnel|duos|ego|charisme|demission|soif|girouette|crise|elan|onde|ascension|surexcite)"/;
 function recevoirEtat(etat) {
   if (ANCIENNES.test(JSON.stringify(etat))) {
     Object.assign(vue, { etat: null, ecran: "salon", fenetre: null, erreur: "Cette partie suivait les anciennes règles. Lancez-en une nouvelle." });
@@ -195,15 +195,17 @@ function apercu(e, modifier) {
 }
 
 const QUESTIONS = {
-  perfectionniste: { talent: "Quel talent renforcer ?" }, soif: { talent: "Quel nouveau talent apprendre ?" },
-  elan: { talent: "Quel talent copier ?", cible: "Touchez le voisin qui le reçoit." }, don: { talent: "Quel talent donner ?", cible: "Touchez le voisin qui le reçoit." },
+  perfectionniste: { talent: "Quel talent renforcer ?" }, touche: { talent: "Quel nouveau talent apprendre ?" },
+  mentor: { talent: "Quel talent copier ?", cible: "Touchez le voisin qui le reçoit." }, don: { talent: "Quel talent donner ?", cible: "Touchez le voisin qui le reçoit." },
   voleur: { cible: "Touchez le voisin à dépouiller.", talent: "Quel talent lui prendre ?" },
-  crise: { soi: "Quel talent abandonner ?", talent: "Pour quel autre talent ?" },
-  onde: { soi: "Quel talent perd votre recrue ?", cible: "Touchez le voisin touché par l'onde.", talent: "Quel talent perd ce voisin ?" },
-  charisme: { source: "Touchez l'artiste dont la gemme est attirée.", cible: "Touchez le voisin libre qui la reçoit." },
-  demission: { cible: "Touchez le voisin libre où part cette gemme." },
-  girouette: { cible: "Touchez l'artiste adverse à échanger." }, surexcite: { sens: "Quel décalage ?" },
+  reconversion: { soi: "Quel talent abandonner ?", talent: "Pour quel autre talent ?" },
+  saboteur: { soi: "Quel talent perd votre recrue ?", cible: "Touchez le voisin à saboter.", talent: "Quel talent perd ce voisin ?" },
+  magnetique: { source: "Touchez l'artiste dont la gemme est attirée.", cible: "Touchez le voisin où elle arrive. S'il est occupé, les deux gemmes s'échangent." },
+  bagarreur: { source: "Touchez la gemme voisine à pousser.", sens: "Dans quel sens pousser ?" },
+  metamorphe: { peuple: "Quel peuple rejoint cet artiste ?" },
+  passe: { cible: "Touchez l'artiste adverse à échanger." }, farandole: { sens: "Quel décalage ?" },
 };
+const POUSSEES = { gauche: "← À gauche", droite: "À droite →", haut: "↑ Vers le haut", bas: "↓ Vers le bas" };
 const FLECHES = { gauche: "← Ligne à gauche", droite: "Ligne à droite →", haut: "↑ Colonne vers le haut", bas: "↓ Colonne vers le bas" };
 
 // Le Tempérament en cours vient-il d'un déplacement, et non du recrutement lui-même ?
@@ -218,7 +220,8 @@ function vueEffet(e) {
   } else {
     let boutons = "";
     if (q === "talent" || q === "soi") boutons = LETTRES.filter((k) => x.options.some((o) => o[q] === k)).map((k) => btn("choisir", talent(k), "doux", `data-v="${q}:${k}"`)).join("");
-    if (q === "sens") boutons = Object.entries(FLECHES).map(([k, l]) => btn("choisir", l, "doux", `data-v="sens:${k}"`)).join("");
+    if (q === "sens") boutons = Object.entries(x.carte === "bagarreur" ? POUSSEES : FLECHES).filter(([k]) => x.options.some((o) => o.sens === k)).map(([k, l]) => btn("choisir", l, "doux", `data-v="sens:${k}"`)).join("");
+    if (q === "peuple") boutons = x.options.map((o) => btn("choisir", PEUPLES[o.peuple], "doux", `data-v="peuple:${o.peuple}"`)).join("");
     corps = `<p class="question">${QUESTIONS[x.carte][q]}</p><div class="boutons">${boutons}${Object.keys(vue.effet).length ? btn("recommencer", "Recommencer", "doux") : ""}</div>`;
   }
   return `<div class="dit"><h2>${esc(t.nom)}</h2><p>${chaine ? `<b>Réaction en chaîne.</b> ` : ""}${nomCase(e, x.c)} révèle son tempérament. ${esc(t.texte)}${maitre !== e.actif ? (maitre === maPlace() && !vue.local ? " Votre gemme y est arrivée : à vous de décider." : ` La gemme est à ${esc(e.joueurs[maitre].nom)}, qui décide${vue.local ? "" : " : vous le remplacez"}.`) : ""}</p></div><div class="fait">${corps}</div>`;
@@ -322,7 +325,7 @@ function vueTable(e) {
 
 /* ---------- Fenêtres ---------- */
 const cadre = (titreF, corps, pied, classe = "") => `<div class="voile"><div class="dialogue ${classe}" role="dialog" aria-modal="true" aria-label="${esc(titreF)}" tabindex="-1"><h2>${esc(titreF)}</h2>${corps}<div class="boutons pied">${pied}</div></div></div>`;
-const vignette = (x) => { const a = ARTISTES[x.id]; return `<span class="affiche ${a.peuple} petite">${visuel(x.id).replace('<span class="talents"></span>', `<span class="talents">${x.talents ? symboles(x.id, x.talents) : ""}</span>`)}${etoiles(x.etoiles ?? a.etoiles)}</span>`; };
+const vignette = (x) => { const a = ARTISTES[x.id]; return `<span class="affiche petite">${visuel(x.id, x.peuple).replace('<span class="talents"></span>', `<span class="talents">${x.talents ? symboles(x.id, x.talents) : ""}</span>`)}${etoiles(x.etoiles ?? a.etoiles)}</span>`; };
 
 function vueBilan(e, k, pied) {
   const b = e.bilans[k];
@@ -373,9 +376,9 @@ function vueRegles() {
     <h3>Performance</h3><p>Avec les deux talents de votre mission dans la troupe du jour, comptez l'écart entre le principal et le complémentaire : 1, 2 ou 3 et plus rapportent 1, 2 ou 3 points. Sinon, 0. Le troisième talent ne compte pas.</p>
     <h3>Sauver le spectacle</h3><p>Sans talent complémentaire, au moins trois symboles du talent principal rapportent 1 point. Exemple : 4 et 2 rapportent 2 points ; 4 et 0 rapportent 1 point.</p>
     <h3>Équilibre</h3><p>Deux peuples différents rapportent 1 point, trois peuples 2 points.</p>
-    <h3>Popularité</h3><p>Chaque artiste a 0, 1 ou 2 étoiles. En pleine ascension peut en ajouter une, sans dépasser deux. Elles s'additionnent sur les trois séances. En cas d'égalité, chaque premier reçoit ${pluriel(REGLAGES.prixDuPublic, "point")}.</p>
+    <h3>Popularité</h3><p>Chaque artiste a 0, 1 ou 2 étoiles. Étoile montante peut en ajouter une, sans dépasser deux. Elles s'additionnent sur les trois séances. En cas d'égalité, chaque premier reçoit ${pluriel(REGLAGES.prixDuPublic, "point")}.</p>
     <h3>Qui commence ?</h3><p>Au hasard le premier jour, puis le joueur au plus faible total Performance + Équilibre. À égalité, au hasard.</p>
-    <h3>À savoir</h3><ul><li>Seuls les voisins directs comptent : haut, bas, gauche, droite.</li><li>Un effet impossible est ignoré.</li><li><b>Enchaînement.</b> Une vedette occupée après un déplacement ou un échange de gemmes déclenche aussi sa carte, une seule fois par journée. Après chaque effet, on résout la première vedette occupée qui n'a pas encore joué la sienne, de gauche à droite puis de haut en bas. Le propriétaire de la gemme fait les choix.</li><li>Un décalage fait revenir la gemme sortie à l'autre bout.</li><li><b>Démissionnaire.</b> La gemme quitte la vedette pour un voisin direct libre. Si aucun n'est libre, elle reste.</li><li>Une vedette redevenue libre peut être recrutée de nouveau. Si sa carte a déjà été déclenchée, elle ne se redéclenche pas.</li><li>On ajoute, retire ou transfère un seul symbole de talent à la fois, sauf indication de la carte. Un transfert est indivisible.</li></ul>
+    <h3>À savoir</h3><ul><li>Seuls les voisins directs comptent : haut, bas, gauche, droite.</li><li>Un effet impossible est ignoré.</li><li><b>Enchaînement.</b> Une vedette occupée après un déplacement ou un échange de gemmes déclenche aussi sa carte, une seule fois par journée. Après chaque effet, on résout la première vedette occupée qui n'a pas encore joué la sienne, de gauche à droite puis de haut en bas. Le propriétaire de la gemme fait les choix.</li><li>Un décalage fait revenir la gemme sortie à l'autre bout.</li><li><b>Bagarreur.</b> La poussée va dans n'importe lequel des quatre sens, à condition qu'une case libre arrive avant le bord. S'il n'y a aucune gemme voisine à pousser, c'est celle de la vedette qui part.</li><li><b>Métamorphe.</b> Le nouveau peuple compte pour l'Équilibre de la journée.</li><li>Une vedette redevenue libre peut être recrutée de nouveau. Si sa carte a déjà été déclenchée, elle ne se redéclenche pas.</li><li>On ajoute, retire ou transfère un seul symbole de talent à la fois, sauf indication de la carte. Un transfert est indivisible.</li></ul>
     <h3>Les 20 cartes Tempérament</h3><dl>${Object.values(TEMPERAMENTS).map((t) => `<dt>${esc(t.nom)}${t.nb > 1 ? ` (× ${t.nb})` : ""}</dt><dd>${esc(t.texte)}</dd>`).join("")}</dl></div>`;
 }
 

@@ -18,6 +18,10 @@
 .j1 { --ciel: #ffc21f; --rayon: #ffd450; --loin: #ff9d2e; --pres: #17a398; --fut: #b3522a; --reflet: #5fd6c4; --sol: #f0643c; --r0: #f0313f; --r1: #c0163a; --planche: #ffb56b; --lame: #e8853c; --contre: #a5256b; --lisere: #ffe27a; --foule: #5a1a5c; }
 .j2 { --ciel: #1fc4c4; --rayon: #46d6d2; --loin: #149aa8; --pres: #ff7a3c; --fut: #7a2a6b; --reflet: #ffb27a; --sol: #0f7f95; --r0: #ff2e7e; --r1: #c9145f; --planche: #ffd08a; --lame: #f0a04c; --contre: #5b2fb0; --lisere: #ffe27a; --foule: #14385e; }
 .j3 { --ciel: #4a22a8; --rayon: #5b31c2; --loin: #371585; --pres: #ff3d8f; --fut: #23104f; --reflet: #ff8fc0; --sol: #2c1070; --r0: #f0313f; --r1: #a80f3c; --planche: #ff9ac4; --lame: #e0609c; --contre: #23104f; --lisere: #ffd83a; --foule: #160838; }
+/* Pendant la partie, chaque séance n'a qu'un ton, clair puis nocturne : les figurines et les gemmes ressortent */
+body:has(.table) { --ciel: #f4e3b8; --rayon: #f7e9c6; --loin: #ecd7a2; --pres: #e4cb8e; --fut: #d8bb78; --reflet: #ecd7a2; --sol: #e4cb8e; --foule: #cfb06b; --r0: #8e2438; --r1: #7a1c2e; }
+.j2:has(.table) { --ciel: #cfe3e6; --rayon: #d8e9eb; --loin: #bdd6da; --pres: #abc8cd; --fut: #98b9bf; --reflet: #bdd6da; --sol: #abc8cd; --foule: #86aab1; }
+.j3:has(.table) { --ciel: #2f2960; --rayon: #352f69; --loin: #2a2456; --pres: #241e4c; --fut: #1e1942; --reflet: #2a2456; --sol: #241e4c; --foule: #181338; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; font: 500 16px/1.4 Archivo, "Arial Narrow", sans-serif; color: var(--encre); background: var(--ciel); min-height: 100dvh; }
@@ -86,75 +90,84 @@ input::placeholder { color: #77718f; font-weight: 500; }
 .alerte { background: #ffd9de; color: #8a0f2f; font-weight: 700; padding: .2em .6em; }
 
 .scene { grid-area: scene; position: relative; container-type: size; display: grid; place-items: center; }
-.mur { --cell: min(calc((100cqw - 150px) / var(--cols)), calc((100cqh - 74px) / var(--ligs) * .86)); position: relative; width: min(100cqw - 150px, calc(var(--cell) * var(--cols) * 1.16)); height: calc(var(--cell) / .86 * var(--ligs)); margin-top: 28px; }
-.bois { position: absolute; left: -34px; top: 0; pointer-events: none; }
-.bois svg { display: block; overflow: visible; }
-.planche { fill: var(--planche); stroke: var(--encre); stroke-width: 3; stroke-linejoin: round; } .lames { stroke: var(--lame); stroke-width: 2; }
-.contremarche { fill: var(--contre); stroke: var(--encre); stroke-width: 3; } .lisere { stroke: var(--lisere); stroke-width: 5; }
-.ampoule { fill: #ffe45c; } .ampoule.b { fill: #fff; }
+/* Chaque case est plus haute que large sur téléphone, plus large que haute sur ordinateur : la carte suit */
+.mur { position: relative; width: min(100cqw - 24px, calc((100cqh - 66px) / var(--ligs) * 1.75 * var(--cols))); height: calc(100cqh - 66px); max-height: calc((100cqw - 24px) / var(--cols) * 1.46 * var(--ligs)); margin-top: 34px; }
 .theatre { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.rideau { position: absolute; top: 0; height: 100%; width: clamp(0px, 13cqw, 190px); overflow: visible; }
-.rideau.gauche { left: -14px; } .rideau.droite { right: -14px; transform: scaleX(-1); }
-.r0 { fill: var(--r0); } .r1 { fill: var(--r1); } .cordon { fill: #ffc61a; }
-.rideau path, .lambrequin path { transition: fill 1s; }
-.lambrequin { position: absolute; left: 0; top: 0; width: 100%; height: 46px; } .frange { fill: none; stroke: #ffc61a; stroke-width: 5; }
-.lampes { position: absolute; inset: 0; } .lampe { position: absolute; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: #ffe45c; border: 2px solid var(--encre); animation: clignoter 2.4s steps(1) infinite; }
-.l1 { background: #ff5aa8; animation-delay: -.6s; } .l2 { background: #5ff0e4; animation-delay: -1.2s; } .l3 { background: #fff; animation-delay: -1.8s; }
-@keyframes clignoter { 50% { filter: brightness(.62); } }
-.grille, .gemmes { position: absolute; inset: 0; }
-.grille { display: grid; grid-template: repeat(var(--ligs), 1fr) / repeat(var(--cols), 1fr); }
+.r0 { fill: var(--r0); } .r1 { fill: var(--r1); }
+.lambrequin path { transition: fill 1s; }
+.lambrequin { position: absolute; left: 0; top: 0; width: 100%; height: 34px; } .frange { fill: none; stroke: #ffc61a; stroke-width: 5; }
+.lampes { position: absolute; inset: 0; } .lampe { position: absolute; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: #fff3c4; border: 1.5px solid var(--encre); animation: clignoter 2.4s steps(1) infinite; }
 
-.affiche { position: relative; border: 0; padding: 0; background: none; text-align: center; color: var(--encre); display: block; }
-.mur .affiche { width: calc(var(--cell) * .88); height: calc(var(--cell) / .86 * .95); place-self: center; transition: transform .18s, filter .18s; animation: entrer .5s calc(var(--n) * 34ms) both cubic-bezier(.2, 1.3, .4, 1); }
-@keyframes entrer { from { opacity: 0; transform: translateY(26px) scale(.8); } }
-/* Un numéro : rond de projecteur, artiste, et sa pancarte lumineuse sur la contremarche */
-/* Une seule couleur par peuple : p0 et p1 fond, p2 textes, p3 trait. Le fond des Trolls est plus foncé que celui des Lutins, pour rester distinct sans la teinte */
-.fee { --p0: #bcdff9; --p1: #d3eafd; --p2: #0d3f96; --p3: #071d4d; } .troll { --p0: #e88a78; --p1: #f0a08f; --p2: #9c1217; --p3: #3b0408; } .lutin { --p0: #d6f0ac; --p1: #e8f8c9; --p2: #0c5a2d; --p3: #052a17; }
-.papier { container-type: inline-size; position: absolute; inset: 0; }
-.numero { position: absolute; left: 0; right: 0; top: 0; bottom: 36cqw; display: block; }
-.rond { position: absolute; left: 50%; bottom: -3cqw; width: 90cqw; height: 90cqw; margin-left: -45cqw; border-radius: 50%; border: max(2.5px, 2.4cqw) solid var(--p3); background: repeating-conic-gradient(var(--p1) 0 15deg, var(--p0) 15deg 30deg); }
+@keyframes clignoter { 50% { filter: brightness(.62); } }
+.grille, .gemmes { position: absolute; inset: 0; } .gemmes { pointer-events: none; }
+.grille { display: grid; grid-template: repeat(var(--ligs), minmax(0, 1fr)) / repeat(var(--cols), minmax(0, 1fr)); gap: 8px; }
+
+/* Une carte. Hors des figurines et des talents, la seule couleur est celle du joueur qui a posé sa gemme. */
+.affiche { position: relative; border: 0; padding: 0; background: none; text-align: center; color: var(--encre); display: block; container-type: size; }
+.mur .affiche { transition: transform .18s, opacity .18s; animation: entrer .4s calc(var(--n) * 25ms) both ease-out; }
+@keyframes entrer { from { opacity: 0; transform: translateY(16px); } }
+/* u : un centième de la largeur utile de la carte */
+.papier, .affiche > * { --u: min(1cqw, .68cqh); }
+.papier { position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) auto auto / 57fr 43fr; grid-template-areas: "rond place" "barre barre" "nom nom"; background: #fff; border-radius: calc(var(--u) * 6); overflow: hidden; box-shadow: 0 0 0 1.5px #b9b4cb, 0 2px 5px rgb(27 20 64 / .18); }
+.numero { grid-area: rond; position: relative; display: block; }
+.rond { --d: calc(var(--u) * 54); position: absolute; left: 50%; top: 50%; width: var(--d); height: var(--d); margin: calc(var(--d) / -2); border-radius: 50%; background: #eceaf3; border: calc(var(--u) * 1.6) solid #cfcbdd; }
 /* Dessin préparé en double taille puis réduit : il reste net pendant l'animation */
-.artiste { position: absolute; left: 50%; bottom: -42.5cqw; width: 174cqw; height: 174cqw; margin-left: -87cqw; background: center/contain no-repeat; clip-path: circle(50%); transform: scale(.5); }
-.mur .artiste { will-change: transform; animation: jouer 2.4s var(--elan) ease-in-out infinite; }
+.artiste { --a: calc(var(--u) * 104); position: absolute; left: 50%; top: 50%; width: var(--a); height: var(--a); margin: calc(var(--a) / -2); background: center/contain no-repeat; clip-path: circle(50%); transform: scale(.5); }
+.mur .artiste { animation: jouer 2.4s var(--elan) ease-in-out infinite; }
 @keyframes jouer { 0%, 100% { transform: scale(.5) rotate(-1.6deg); } 25% { transform: translateY(-1.1%) scale(.495, .51); } 50% { transform: scale(.5) rotate(1.6deg); } 75% { transform: translateY(-1.1%) scale(.495, .51); } }
-.pancarte { position: absolute; left: 0; right: 0; bottom: 0; height: 39cqw; display: flex; flex-direction: column; justify-content: center; background: var(--papier); border: max(2px, 2cqw) solid var(--p3, var(--encre)); border-radius: 5cqw; }
-.nom { display: grid; justify-items: center; align-content: center; gap: 1cqw; padding: 6.5cqw 0 0; color: var(--p2); }
-.nom i { position: absolute; top: 0; transform: translateY(-72%); font-style: normal; font-weight: 800; font-size: clamp(8px, 9cqw, 14px); line-height: 1; background: var(--p2); color: #fff; padding: .22em .7em .26em; border-radius: 99px; }
-.nom .accent { padding-top: .1em; }
-.talents { display: flex; justify-content: center; align-items: center; gap: 1.5cqw; min-height: 17cqw; padding: 1cqw 0 0; }
-.talents .badge { width: 15.5cqw; height: 15.5cqw; max-width: 34px; max-height: 34px; }
+/* La place de la gemme : vide et en pointillé tant que l'artiste est libre */
+.place { grid-area: place; align-self: end; justify-self: center; width: calc(var(--u) * 39); height: calc(var(--u) * 39); margin-bottom: calc(var(--u) * 5); border-radius: 50%; border: max(1.5px, calc(var(--u) * 1.3)) dashed #a9a3bd; background: #fff center/78% no-repeat; }
+.barre { grid-area: barre; display: flex; justify-content: space-between; align-items: center; gap: .3em; padding: .18em .5em .22em; background: #eceaf3; font-size: clamp(9.5px, calc(var(--u) * 9.5), 16px); line-height: 1.15; font-stretch: 78%; }
+.peuple { font-style: normal; font-weight: 700; flex: none; } .a-qui { font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jeton { color: #fff; padding: 0 .3em; border-radius: 99px; box-shadow: 0 0 0 1.5px #fff; } .jeton.fee { background: #0d55a8; } .jeton.troll { background: #a8201b; } .jeton.lutin { background: #17683a; }
+.pancarte { grid-area: nom; container-type: inline-size; min-width: 0; display: grid; gap: calc(var(--u) * 2); padding: calc(var(--u) * 3) 0 max(calc(var(--u) * 16), 17px); } /* en bas : la ligne du Tempérament */
+.nom { display: grid; justify-items: center; align-content: center; height: 17cqw; } .nom .accent { padding-top: .1em; }
+.talents { display: flex; justify-content: center; align-items: center; gap: 2.5cqw; height: 21cqw; }
+.talents .badge { width: 20cqw; height: 20cqw; max-width: 24cqw; }
+.talents:has(> :nth-child(5)) .badge { width: 16cqw; height: 16cqw; }
 .talents.change, .popularite.change { animation: sursaut .5s; }
 @keyframes sursaut { 40% { transform: scale(1.25); } }
 .gagne { border-radius: 30%; background: var(--etoile); box-shadow: 0 0 0 2px var(--etoile), 0 0 0 3.5px var(--encre); }
-.perdu { position: relative; display: inline-flex; opacity: .5; }
+.perdu { position: relative; display: inline-flex; opacity: .45; }
 .perdu::after { content: ""; position: absolute; left: -6%; right: -6%; top: 45%; height: 12%; background: var(--encre); transform: rotate(-45deg); }
-/* Étoiles sur pastille sombre : lisibles sur le fond de chaque séance */
-.affiche .etoiles { position: absolute; left: -2%; top: 0; color: #fff; font-size: calc(var(--cell, 120px) * .145); -webkit-text-stroke: 0; background: var(--p2); box-shadow: 0 0 0 2px #fff; border-radius: 99px; padding: .16em .4em .22em; letter-spacing: 0; }
-.fort { isolation: isolate; position: absolute; right: -6%; top: -4%; width: calc(var(--cell) * .27); height: calc(var(--cell) * .27); display: grid; place-items: center; font-weight: 900; font-size: calc(var(--cell) * .19); line-height: 1; color: var(--encre); }
-.fort::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--etoile); clip-path: polygon(50% 0, 61% 17%, 79% 9%, 82% 28%, 100% 33%, 90% 50%, 100% 67%, 82% 72%, 79% 91%, 61% 83%, 50% 100%, 39% 83%, 21% 91%, 18% 72%, 0 67%, 10% 50%, 0 33%, 18% 28%, 21% 9%, 39% 17%); }
-.mur .fort { right: -9%; top: -7%; width: calc(var(--cell) * .42); height: calc(var(--cell) * .42); font-size: calc(var(--cell) * .33); font-stretch: 125%; color: #1b1240; z-index: 2; filter: drop-shadow(0 calc(var(--cell) * .015) 0 rgb(27 18 64 / .45)); }
-.mur .fort::before { background: #1b1240; }
-.mur .fort::after { content: ""; position: absolute; inset: 8.5%; z-index: -1; background: #ffd21f; clip-path: polygon(50% 0, 61% 17%, 79% 9%, 82% 28%, 100% 33%, 90% 50%, 100% 67%, 82% 72%, 79% 91%, 61% 83%, 50% 100%, 39% 83%, 21% 91%, 18% 72%, 0 67%, 10% 50%, 0 33%, 18% 28%, 21% 9%, 39% 17%); }
-/* Les vedettes encore calmes ont aussi un anneau jaune autour du projecteur */
-.mur .affiche:has(.fort:not(.calme)) .rond { box-shadow: 0 0 0 max(3px, 3cqw) #ffd21f, 0 0 0 max(5px, 5cqw) #1b1240; }
+.affiche .etoiles { position: absolute; right: calc(var(--u) * 3); top: calc(var(--u) * 3); width: calc(var(--u) * 38); color: var(--encre); -webkit-text-stroke: 0; font-size: calc(var(--u) * 15); letter-spacing: .02em; }
+/* « ! » : une vedette dont le tempérament ne s'est pas encore révélé */
+.fort { isolation: isolate; position: absolute; display: grid; place-items: center; font-weight: 900; line-height: 1; color: #1b1240; }
+.fort::before, .fort::after { content: ""; position: absolute; inset: 0; z-index: -1; background: #1b1240; clip-path: polygon(50% 0, 61% 17%, 79% 9%, 82% 28%, 100% 33%, 90% 50%, 100% 67%, 82% 72%, 79% 91%, 61% 83%, 50% 100%, 39% 83%, 21% 91%, 18% 72%, 0 67%, 10% 50%, 0 33%, 18% 28%, 21% 9%, 39% 17%); }
+.fort::after { inset: 8.5%; background: #ffd21f; }
+.mur .fort { left: calc(var(--u) * -3); top: calc(var(--u) * -3); width: calc(var(--u) * 35); height: calc(var(--u) * 35); font-size: calc(var(--u) * 27); font-stretch: 125%; }
 .fort.calme { display: none; }
-.bande { display: none; position: absolute; left: -3%; right: -3%; bottom: 37%; border: 2px solid var(--encre); border-radius: 4px; padding: .35em .3em; font-weight: 900; font-stretch: 72%; font-size: max(9px, calc(var(--cell) * .105)); line-height: 1; transform: rotate(-4deg); }
-.bande.avenir { display: block; background: var(--etoile); color: var(--encre); }
-.bande.joue { display: block; background: var(--encre); color: #fff; }
-/* La gemme couvre la droite du bandeau : le nom se loge à sa gauche */
-.prise .bande { padding-right: 31%; font-size: max(8.5px, calc(var(--cell) * .084)); }
+/* Le Tempérament : sur une ligne au bas de la carte, ou au pied du rond sur une carte large */
+.bande { display: none; position: absolute; left: 0; width: 100%; bottom: 0; padding: .28em 0 .34em; border-radius: 0 0 calc(var(--u) * 6) calc(var(--u) * 6); font-weight: 800; font-stretch: 62%; font-size: clamp(8.5px, calc(var(--u) * 10.5), 15px); line-height: 1; white-space: nowrap; z-index: 1; }
+.bande.avenir { display: block; background: var(--etoile); color: var(--encre); } .bande.joue { display: block; background: var(--encre); color: #fff; }
 
-/* États : la jouable est nette, les autres s'effacent un peu */
+/* Carte large : l'artiste occupe toute la hauteur à gauche, le reste se range à droite */
+@container (min-aspect-ratio: 105/100) {
+  .papier, .affiche > * { --u: min(.6cqw, .96cqh); }
+  .papier { grid-template: minmax(0, 1fr) auto auto / 54fr 46fr; grid-template-areas: "rond place" "rond nom" "barre barre"; }
+  .rond { --d: min(50cqw, 80cqh); } .artiste { --a: min(97cqw, 155cqh); }
+  .place { width: min(25cqw, 42cqh); height: min(25cqw, 42cqh); margin: 3cqh 0 0; justify-self: start; align-self: center; }
+  .affiche .etoiles { width: 19cqw; right: 2.5cqw; top: 16cqh; font-size: min(8cqw, 14cqh); }
+  .pancarte { padding: 0 2cqw 2cqh 0; gap: 2px; } .nom { height: 20cqw; } .talents { height: 25cqw; } .talents .badge { width: 23cqw; height: 23cqw; }
+  .barre { font-size: clamp(11px, 10cqh, 17px); }
+  .mur .fort { left: -1.5cqw; top: -3cqh; width: min(21cqw, 38cqh); height: min(21cqw, 38cqh); font-size: min(16cqw, 29cqh); }
+  .bande { width: 54cqw; border-radius: 0; font-stretch: 64%; bottom: clamp(16px, 14.5cqh, 25px); font-size: clamp(9px, min(10cqh, 6.7cqw), 16px); }
+}
+
+/* Recruté : le rond, le tour de la place, le bandeau et le cadre prennent la couleur de la gemme */
+.prise .rond { border: calc(var(--u) * 5.5) solid var(--j); background: #fff; }
+.prise .place { border-style: solid; border-color: var(--j); }
+.prise .barre { background: var(--j); color: var(--jt); }
+.prise .papier { box-shadow: 0 0 0 max(2.5px, calc(var(--u) * 2.4)) var(--j), 0 2px 5px rgb(27 20 64 / .25); }
 .affiche[aria-disabled="true"] { cursor: default; }
-.mon-tour .jouable:hover { transform: translateY(-4px); }
-.mur .retrait .numero { filter: saturate(.6) brightness(.8); } .mur .retrait .pancarte { background: #d9d2e4; }
-.mur .prise .pancarte { border-color: var(--j); box-shadow: 0 0 0 2px var(--encre); } .mur .prise .rond { border-color: var(--j); box-shadow: 0 0 0 2px var(--encre); }
-.mur .choisie { transform: scale(1.07); z-index: 2; }
-.mur .choisie::after, .mur .source::after, .mur .voisine::after { content: ""; position: absolute; inset: -5px; border: 4px solid #fff; border-radius: 10px; outline: 3px solid var(--encre); pointer-events: none; }
-.mur .voisine::after { border-style: dashed; border-width: 3px; outline: 0; }
-.pose { position: absolute; width: calc(100% / var(--cols)); height: calc(100% / var(--ligs)); transition: left .6s cubic-bezier(.3, .9, .3, 1), top .6s cubic-bezier(.3, .9, .3, 1); pointer-events: none; z-index: 3; }
-.gemmes { pointer-events: none; }
-.pose .gem { position: absolute; left: calc(50% + var(--cell) * .16); top: calc(50% - var(--cell) * .17); font-size: calc(var(--cell) * .195); animation: tomber .35s cubic-bezier(.3, 1.5, .5, 1); }
+.mon-tour .jouable:hover { transform: translateY(-3px); }
+.mur .retrait { opacity: .5; }
+.mur .choisie { transform: scale(1.04); z-index: 2; }
+.mur .choisie::after, .mur .source::after, .mur .voisine::after { content: ""; position: absolute; inset: -4px; border: 4px solid var(--encre); border-radius: 12px; pointer-events: none; }
+.mur .voisine::after { border: 2.5px dashed var(--encre); }
+.pose { position: absolute; display: grid; place-items: center; transition: left .6s cubic-bezier(.3, .9, .3, 1), top .6s cubic-bezier(.3, .9, .3, 1); z-index: 3; }
+.pose .gem { width: 94%; height: 94%; animation: tomber .35s cubic-bezier(.3, 1.5, .5, 1); }
+.pose .gem img { filter: drop-shadow(0 1px 1.5px rgb(19 12 56 / .6)); }
 @keyframes tomber { from { transform: translateY(-40px) scale(1.7); opacity: 0; } }
 
 #revele { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 5; }
@@ -218,7 +231,7 @@ aside { grid-area: cote; position: relative; z-index: 4; background: var(--encre
 .collection { display: flex; gap: 6px; justify-self: end; align-self: end; }
 .collection > span { display: flex; gap: 1px; padding-bottom: 3px; border-bottom: 3px solid transparent; }
 .collection .ici { border-color: var(--j); }
-.visage { width: 12px; height: 26px; overflow: hidden; background: var(--p0, var(--filet)); display: block; }
+.visage { width: 12px; height: 26px; overflow: hidden; background: #eceaf3; display: block; }
 .visage i { display: block; width: 26px; height: 100%; margin-left: -7px; background: center/contain no-repeat; }
 .visage.vide { background: #e8e5f2; }
 .ample .collection { grid-column: 1/-1; justify-self: stretch; } .ample .collection > span { flex: 1; } .ample .visage { flex: 1; width: auto; height: 46px; } .ample .visage i { width: 100%; margin: 0; background-size: 46px; }
@@ -235,7 +248,8 @@ aside { grid-area: cote; position: relative; z-index: 4; background: var(--encre
 .regles dt { font-weight: 800; margin-top: 8px; }
 .journal { display: grid; gap: 6px; } .journal .jour { font-weight: 800; border-top: 2px solid var(--encre); padding-top: 6px; }
 .troupe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.petite { --cell: 110px; aspect-ratio: .82; }
+/* Dans les décomptes, la gemme est celle du titre : pas de place à garder */
+.petite { aspect-ratio: .72; } .petite .pancarte { padding-bottom: calc(var(--u) * 4); } .petite .papier { grid-template-areas: "rond rond" "barre barre" "nom nom"; } .petite .place { display: none; }
 .dialogue:not(.large) .troupe { max-width: 420px; }
 .bilan { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 18px 26px; }
 .bilan section { border-top: 7px solid var(--j); padding-top: 10px; display: grid; gap: 10px; align-content: start; }
@@ -266,10 +280,9 @@ aside { grid-area: cote; position: relative; z-index: 4; background: var(--encre
   .table { height: auto; min-height: 100dvh; display: flex; flex-direction: column; overflow: visible; }
   .tete { flex-wrap: wrap; padding: 8px 12px; gap: 4px 10px; }
   .tete h1 { font-size: 1.35rem; } .tete nav { gap: 9px; font-size: .84rem; } .ambiance { order: 5; flex: 1 0 100%; font-size: .84rem; }
-  .scene { container-type: inline-size; padding: 40px 6px 22px; overflow: hidden; }
-  .mur { --cell: calc((100cqw - 4px) / var(--cols)); width: 100%; height: calc(var(--cell) / .8 * var(--ligs)); }
-  .mur .affiche { width: calc(var(--cell) * .94); height: calc(var(--cell) / .8 * .95); }
-  .lambrequin { height: 30px; } .rideau { display: none; } .lampe { width: 8px; height: 8px; }
+  .scene { container-type: inline-size; padding: 30px 6px 10px; overflow: hidden; }
+  .mur { width: 100%; height: calc(((100cqw - 4px) / var(--cols) * 1.42 + 7px) * var(--ligs)); max-height: none; margin: 0; } .grille { gap: 7px 6px; }
+  .lambrequin { height: 30px; } .lampe { width: 8px; height: 8px; }
   .action { position: sticky; bottom: 0; z-index: 10; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); min-height: 0; gap: 8px; border-top-width: 4px; }
   .dit, .fait { flex: 1 0 100%; } .action h2 { font-size: 1.2rem; } .action p { font-size: .92rem; }
   .apercu { gap: 2px 12px; font-size: .9rem; }
@@ -368,4 +381,4 @@ body:has(#nl-badge-frame) .pied { padding-bottom: 72px; }
 }
 @media (max-width: 1180px) and (min-width: 901px) { .joueur .vise { gap: 0 4px; padding-inline: 4px 5px; } .joueur .vise .badge { width: 23px; height: 23px; } .joueur .vise em { font-size: .88rem; } .joueur .vise b { font-size: 1.2rem; } }
 @media (max-width: 560px) { .carte-mission, .carte-mission .mission, .carte-mission .but { grid-template-columns: minmax(0, 1fr); } .carte-mission .nain { font-size: 1.1rem; font-stretch: 85%; } .carte-mission .nain img { width: 60px; } }
-@media (max-width: 380px) { .joueur .vise em { font-size: .88rem; } .joueur .vise .badge { width: 22px; height: 22px; } .joueur .vise b { font-size: 1.2rem; } }
+@media (max-width: 380px) { .joueur .collection { grid-column: 1 / -1; justify-self: start; } .joueur .vise em { font-size: .88rem; } .joueur .vise .badge { width: 22px; height: 22px; } .joueur .vise b { font-size: 1.2rem; } }

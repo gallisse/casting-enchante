@@ -1,4 +1,4 @@
-// Données de la V8, relevées sur les planches du kit (décembre 2026). Tempéraments : planches V9.
+// Données de la V8, relevées sur les planches du kit (décembre 2026). Tempéraments : planches V9 actualisées (2 janvier 2027).
 // Talents : G = Galipette, C = Chansonnette, P = Paillettes.
 const TALENTS = {
   G: { nom: "Galipette", pluriel: "Galipettes", image: "images/galipette.png" },
@@ -91,18 +91,19 @@ const CYCLES = [[0, 5, 4], [1, 3, 2]];
 
 // etapes : choix demandés au joueur, dans l'ordre. Le moteur est dans regles.js (fonction choix).
 const TEMPERAMENTS = {
+  farandole: { nom: "Meneur de farandole", nb: 2, signe: "↔↕", etapes: ["sens"], texte: "Décalez d'un cran toutes les gemmes d'une ligne ou colonne passant par cet artiste, dans le sens de votre choix. Les gemmes sortantes reviennent à l'autre bout." },
+  passe: { nom: "Tour de passe-passe", nb: 2, signe: "⇄", etapes: ["cible"], texte: "Échangez la gemme présente sur cet artiste avec celle d'un adversaire de votre choix." },
+  magnetique: { nom: "Magnétique", nb: 2, signe: "→●←", etapes: ["source", "cible"], texte: "Attirez une autre gemme sur un voisin de cette vedette. S'il est occupé, échangez les deux gemmes." },
+  bagarreur: { nom: "Bagarreur", nb: 1, signe: "●→●→", etapes: ["source", "sens"], texte: "Poussez d'une case en ligne ou colonne une gemme voisine (à défaut, celle de cet artiste), puis les suivantes dans le même sens jusqu'à une case libre, sans sortir de la grille." },
   perfectionniste: { nom: "Perfectionniste", nb: 2, signe: "+", etapes: ["talent"], texte: "Ajoutez à cet artiste un symbole de talent qu'il possède déjà." },
-  soif: { nom: "Soif d'apprendre", nb: 2, signe: "+?", etapes: ["talent"], texte: "Ajoutez à cet artiste un talent qu'il ne possède pas encore." },
-  ascension: { nom: "En pleine ascension", nb: 2, signe: "★+", etapes: [], texte: "Cet artiste gagne une étoile de popularité, sans dépasser deux étoiles." },
-  voleur: { nom: "Voleur de vedette", nb: 1, signe: "+←−", etapes: ["cible", "talent"], texte: "Prenez un talent à un voisin et ajoutez-le à cet artiste." },
-  charisme: { nom: "Charismatique", nb: 2, signe: "→●←", etapes: ["source", "cible"], texte: "Déplacez une autre gemme de votre choix sur un artiste libre voisin de cette vedette." },
-  demission: { nom: "Démissionnaire", nb: 1, signe: "●→○", etapes: ["cible"], texte: "Déplacez la gemme présente sur cet artiste vers un artiste voisin libre de votre choix." },
-  surexcite: { nom: "Surexcité", nb: 2, signe: "↔↕", etapes: ["sens"], texte: "Décalez d'un cran toutes les gemmes d'une ligne ou d'une colonne passant par cet artiste, dans le sens de votre choix." },
-  girouette: { nom: "Girouette", nb: 2, signe: "⇄", etapes: ["cible"], texte: "Échangez la gemme présente sur cet artiste avec celle d'un adversaire de votre choix." },
-  elan: { nom: "Élan de générosité", nb: 2, signe: "●→+", etapes: ["talent", "cible"], texte: "Copiez un talent de cet artiste sur un voisin, sans le retirer à cet artiste." },
+  touche: { nom: "Touche-à-tout", nb: 2, signe: "+?", etapes: ["talent"], texte: "Ajoutez à cet artiste un talent qu'il ne possède pas encore." },
+  reconversion: { nom: "En reconversion", nb: 1, signe: "−/+", etapes: ["soi", "talent"], texte: "Remplacez un talent de cet artiste par un autre talent de votre choix." },
+  mentor: { nom: "Mentor", nb: 2, signe: "●→+", etapes: ["talent", "cible"], texte: "Copiez un talent de cet artiste sur un voisin, sans le retirer à cet artiste." },
   don: { nom: "Don de soi", nb: 1, signe: "−→+", etapes: ["talent", "cible"], texte: "Transférez un talent de cet artiste à un voisin." },
-  crise: { nom: "Crise de vocation", nb: 2, signe: "−/+", etapes: ["soi", "talent"], texte: "Remplacez un talent de cet artiste par un autre talent de votre choix." },
-  onde: { nom: "Onde maléfique", nb: 1, signe: "− −", etapes: ["soi", "cible", "talent"], texte: "Retirez un talent à cet artiste et un talent à un voisin." },
+  voleur: { nom: "Voleur de talent", nb: 1, signe: "+←−", etapes: ["cible", "talent"], texte: "Prenez un talent à un voisin et ajoutez-le à cet artiste." },
+  saboteur: { nom: "Saboteur maladroit", nb: 1, signe: "− −", etapes: ["soi", "cible", "talent"], texte: "Retirez un talent à cet artiste et un talent à un voisin." },
+  etoile: { nom: "Étoile montante", nb: 2, signe: "★+", etapes: [], texte: "Cet artiste gagne une étoile de popularité, sans dépasser deux étoiles." },
+  metamorphe: { nom: "Métamorphe", nb: 1, signe: "F T L", etapes: ["peuple"], texte: "Changez le peuple de cet artiste pour l'un des deux autres. Il conserve ses talents et ses étoiles." },
 };
 
 const JOURNEES = [
